@@ -4,3 +4,6 @@ tags
 
 # 临时 / 测试产物
 lt*.vim
+
+*.md
+!README.md

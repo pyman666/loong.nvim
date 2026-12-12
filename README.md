@@ -134,4 +134,3 @@ opts = { options = { theme = "loong" } }
 | 注释 | 苍 | `#75878A` |
 | 正文 | 缟 | `#EDE6DA` |
 
-完整色板见 [plan.md](./plan.md)。

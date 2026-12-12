@@ -1,1 +1,131 @@
 # loong.nvim
+
+黑底 + 中国古典红的 Neovim 主题。**红是点睛，不是底色**：正文暖白（缟），
+高饱和的银朱只留给光标和聚焦 pane 的圆角框，结构边框用低饱和的暗胭脂安静退后，
+关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，红只在你聚焦的地方亮一下。
+
+设计说明与完整色板见 [plan.md](./plan.md)。
+
+## 要求
+
+- Neovim **0.12+**
+  （split 盒线边框依赖 `fillchars` 的 `horiz / vertleft / vertright / verthoriz` 拐角支持，
+  浮窗边框依赖 `winborder`）
+- 全局状态栏：`vim.o.laststatus = 3`（LazyVim 默认已开）。只有全局状态栏才能把
+  横向分隔线画成连续的盒线；否则只有竖线。
+
+## 安装
+
+lazy.nvim：
+
+```lua
+{
+  "pyman666/loong.nvim",
+  priority = 1000,
+  lazy = false,
+  config = function()
+    require("loong").setup({})
+    vim.cmd.colorscheme("loong")
+  end,
+}
+```
+
+LazyVim：把上面的 spec 放进 `lua/plugins/`，并在 `lua/config/lazy.lua` 里把
+`opts = { colorscheme = "loong" }` 指过来即可。
+
+## 配置
+
+```lua
+require("loong").setup({
+  transparent = false,        -- true: Normal bg = NONE
+  border = "lattice",         -- "lattice" | "gap" | "none"
+  winborder = "rounded",      -- 浮窗边框：none/single/double/rounded/solid/shadow
+  italic_comments = true,
+  bold_keywords = false,
+  terminal_colors = true,     -- 写入 terminal_color_0..15
+  dim_inactive = true,        -- 非活动窗口背景压暗
+  active_border = true,       -- 活动 pane 分隔线用更亮的银朱
+  pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
+  variant = "default",        -- "default" | "blade"
+})
+```
+
+完整文档见 `:help loong`。
+
+### pane 边框：分隔线 vs 矩形框
+
+两种观感，可同时开：
+
+- **`border = "lattice"`**（原生）：split 之间画红色盒线（`┃ ━ ╋`），是两窗之间
+  的**分隔线**。Neovim 的 split 固定只有 1 格，做不出完整矩形。
+- **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
+  给**聚焦 pane 围一圈完整的圆角矩形**（银朱）。这才是「每个 pane 一个框」的观感。
+
+只想用矩形框、不要分隔线的话：`border = "none"` + `pane_frame = true`。
+`:Loong pane_frame` 可运行时开关。
+
+### 边框样式
+
+| 值 | 效果 |
+|---|---|
+| `"lattice"`（默认） | `┃ ━ ┫ ┣ ┻ ┳ ╋` 红色盒线，split 拐角相连 |
+| `"gap"` | 分隔格用空格 + 红色背景，视觉上是一条红色留白 |
+| `"none"` | 不覆盖 `fillchars`，但分隔线仍使用主题的红/暗色 |
+
+> Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；屏幕最外沿也没有外框。
+> v1 先做「1 格红色盒线 + 内侧 gutter」，详情见 plan.md 第 4 节。
+
+## 变体
+
+`loong`（默认）之外还有一个高对比变体 `loong-blade`：更黑的底、更亮的正文与红、
+注释提亮到 ≥ 4.5:1，非活动 pane 不压暗。
+
+```lua
+vim.cmd.colorscheme("loong")        -- 默认
+vim.cmd.colorscheme("loong-blade")  -- 高对比
+```
+
+## `:Loong` 命令
+
+运行时调整，无需重启：
+
+```
+:Loong border lattice|gap|none   边框样式
+:Loong winborder rounded|...     浮窗边框
+:Loong variant default|blade     切换变体
+:Loong transparent               翻转透明背景
+:Loong dim_inactive              翻转非活动压暗
+:Loong italic_comments           翻转斜体注释
+:Loong bold_keywords             翻转关键字加粗
+:Loong terminal_colors           翻转 terminal 16 色
+:Loong reload                    重新加载主题
+:Loong info                      查看当前配置
+```
+
+都支持 `<TAB>` 补全。`:Loong` 的修改是运行时的，想持久化请写进 `setup()`。
+
+## lualine
+
+主题文件已内置，lualine 里直接：
+
+```lua
+opts = { options = { theme = "loong" } }
+```
+
+## 色板
+
+| 角色 | 中文名 | HEX |
+|---|---|---|
+| 主背景 | 墨 | `#0B0B0D` |
+| 结构边框 | 暗胭脂 | `#5E272C` |
+| 点睛（光标/活动框） | 银朱 | `#F43E06` |
+| 错误 | 夕阳红 | `#DE2A18` |
+| 关键字 | 绛紫 | `#9B5A6E` |
+| 数字/警告 | 琥珀黄 | `#FEBA07` |
+| 函数/标题 | 缃色 | `#F0C239` |
+| 类型 | 群青 | `#4C8DAE` |
+| 字符串 | 竹青 | `#789262` |
+| 注释 | 苍 | `#75878A` |
+| 正文 | 缟 | `#EDE6DA` |
+
+完整色板见 [plan.md](./plan.md)。

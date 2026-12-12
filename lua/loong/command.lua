@@ -1,0 +1,165 @@
+-- loong.nvim 命令：`:Loong` 运行时切换边框 / 透明 / 斜体等
+local M = {}
+
+local cfg = require("loong.config")
+
+local function reload()
+  require("loong").load()
+end
+
+local BORDER_VALUES = { "lattice", "gap", "none" }
+local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
+local VARIANT_VALUES = { "default", "blade" }
+
+--- 补全：从候选里挑以 `arg` 开头的项
+local function complete_list(values, arg)
+  local out = {}
+  for _, v in ipairs(values) do
+    if v:sub(1, #arg) == arg then
+      out[#out + 1] = v
+    end
+  end
+  return out
+end
+
+--- 布尔翻转
+local function toggle(name, label)
+  local cur = cfg.get()[name]
+  cfg.set(name, not cur)
+  reload()
+  vim.notify(("loong: %s = %s"):format(label, tostring(not cur)), vim.log.levels.INFO)
+end
+
+--- 处理 `key=value` 形式的子命令
+local handlers = {
+  border = function(arg)
+    if not vim.tbl_contains(BORDER_VALUES, arg) then
+      vim.notify("loong: border 取值 lattice | gap | none", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("border", arg)
+    reload()
+  end,
+
+  winborder = function(arg)
+    if not vim.tbl_contains(WINBORDER_VALUES, arg) then
+      vim.notify("loong: winborder 取值 none/single/double/rounded/solid/shadow", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("winborder", arg)
+    reload()
+  end,
+
+  transparent = function()
+    toggle("transparent", "transparent")
+  end,
+
+  dim_inactive = function()
+    toggle("dim_inactive", "dim_inactive")
+  end,
+
+  pane_frame = function()
+    local on = not cfg.get().pane_frame
+    cfg.set("pane_frame", on)
+    require("loong.winsep").enable(on)
+    vim.notify(("loong: pane_frame = %s"):format(tostring(on)), vim.log.levels.INFO)
+  end,
+
+  italic_comments = function()
+    toggle("italic_comments", "italic_comments")
+  end,
+
+  bold_keywords = function()
+    toggle("bold_keywords", "bold_keywords")
+  end,
+
+  terminal_colors = function()
+    toggle("terminal_colors", "terminal_colors")
+  end,
+
+  variant = function(arg)
+    if not vim.tbl_contains(VARIANT_VALUES, arg) then
+      vim.notify("loong: variant 取值 default | blade", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("variant", arg)
+    reload()
+    vim.notify("loong: variant = " .. arg, vim.log.levels.INFO)
+  end,
+
+  reload = function()
+    reload()
+    vim.notify("loong: reloaded", vim.log.levels.INFO)
+  end,
+
+  info = function()
+    local c = cfg.get()
+    local lines = { "# loong config" }
+    for _, k in ipairs({
+      "variant", "border", "winborder", "transparent", "dim_inactive",
+      "active_border", "pane_frame",
+      "italic_comments", "bold_keywords", "terminal_colors",
+    }) do
+      lines[#lines + 1] = ("%s = %s"):format(k, tostring(c[k]))
+    end
+    vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "loong" })
+  end,
+}
+
+--- 命令补全
+function M.complete(_, arg)
+  local head = arg:match("^(%S*)") or ""
+  -- 只在输入第一个词时补全子命令
+  if not arg:find("%s") then
+    local subs = { "reload", "info" }
+    for k in pairs(handlers) do
+      if k ~= "reload" and k ~= "info" then
+        subs[#subs + 1] = k
+      end
+    end
+    table.sort(subs)
+    return complete_list(subs, head)
+  end
+  -- `border <TAB>` / `winborder <TAB>` 补全取值
+  local sub, val = arg:match("^(%S+)%s+(%S*)$")
+  if sub == "border" then
+    return complete_list(BORDER_VALUES, val or "")
+  end
+  if sub == "winborder" then
+    return complete_list(WINBORDER_VALUES, val or "")
+  end
+  if sub == "variant" then
+    return complete_list(VARIANT_VALUES, val or "")
+  end
+  return {}
+end
+
+--- 执行 `:Loong {sub}[ ={arg}]`
+function M.run(args)
+  local sub, arg = args:match("^(%S+)%s*(.*)$")
+  sub = sub or "info"
+  arg = (arg and arg ~= "") and arg or nil
+
+  local fn = handlers[sub]
+  if not fn then
+    vim.notify("loong: 未知子命令 " .. tostring(sub), vim.log.levels.WARN)
+    return
+  end
+  fn(arg)
+end
+
+--- 注册 `:Loong` 命令（幂等）。exists 对用户命令返回 2，用 > 0 判断。
+function M.setup()
+  if vim.fn.exists(":Loong") > 0 then
+    return
+  end
+  vim.api.nvim_create_user_command("Loong", function(o)
+    M.run(o.args)
+  end, {
+    nargs = "*",
+    desc = "loong.nvim runtime controls",
+    complete = M.complete,
+  })
+end
+
+return M

@@ -72,7 +72,7 @@
 | 数字 / 布尔 / 常量 | 琥珀黄 `#FEBA07` |
 | 运算符 | 檀 `#B36D61` |
 | 标点 / 分隔符 | 月白 `#D6E4E5` |
-| PreProc / Macro | 绛紫 `#9B5A6E` |
+| PreProc / Macro | 绛紫 `#B06A80` |
 | 错误 | 夕阳红 `#DE2A18` |
 | 警告 | 琥珀黄 `#FEBA07` |
 | 信息 | 石青 `#1685A9` |
@@ -99,9 +99,10 @@
   colorful-winsep.nvim —— 用 `nvim_open_win` 开若干 `relative="editor"` 的透明浮窗
   （style=minimal / border=none / focusable=false / mouse=false / zindex=50），在
   scratch buffer 里填 box-drawing 字符，沿**聚焦 pane** 画圆角框（银朱）。
-  原生实现、无依赖。默认 `pane_frame_edges = "shared"` 只画真实窗间分隔线，
-  贴屏幕边 / tabline / statusline 的一侧不画，因此贴边的 pane 只有面向相邻窗口
-  的边；浮窗不算 pane，单窗口或只有浮窗时不画。切聚焦跟随。
+  原生实现、无依赖。默认 `pane_frame_edges = "screen"` 贴屏幕边缘也画，保证聚焦
+  pane 的框完整可见（贴边那一侧落在最外一圈 gutter / 内容上）；改成 `"shared"`
+  只画真实窗间分隔线、贴屏幕边不画，更克制但框可能不完整。
+  浮窗不算 pane，单窗口或只有浮窗时不画。切聚焦跟随。
 
 其它：
 - **浮窗**：`vim.o.winborder = "rounded"`，配合 `FloatBorder` / `FloatTitle`。
@@ -111,8 +112,9 @@
 ### 4.2 做不到的（原生限制）
 
 - split 之间固定 1 格，没有真多格 gap；`winpadding` 仍是 draft PR。
-- 屏幕**最外沿**无外框：默认 `pane_frame_edges = "shared"` 贴边那一侧不画；
-  `"screen"` 会钳到屏幕内画，但可能压住最外一圈内容（或被 statusline 遮住）。
+- 屏幕**最外沿**无外框：默认 `pane_frame_edges = "screen"` 贴边那一侧钳到屏幕内画，
+  会落在最外一圈 gutter / 内容上（或被 statusline 遮住）；
+  `"shared"` 只画窗间分隔线、贴边那一侧不画，更克制但框可能不完整。
 - 真多格 gap 需 padding window（no-neck-pain 那类），侵入性强，v1 不做。
 
 ### 4.3 样式（option）
@@ -122,7 +124,7 @@
 - `border = "none"`：不覆盖 `fillchars`（切回时会还原主题改过的分隔字符），
   配 `pane_frame` 只用矩形框。
 - `pane_frame = true`（默认）：聚焦 pane 圆角矩形，`:Loong pane_frame` 开关。
-- `pane_frame_edges = "shared"`（默认）| `"screen"`：矩形框是否贴屏幕边缘。
+- `pane_frame_edges = "screen"`（默认）| `"shared"`：矩形框是否贴屏幕边缘。
 
 ## 5. 范围
 
@@ -191,7 +193,7 @@ require("loong").setup({
   dim_inactive = true,           -- NormalNC 压暗
   active_border = true,          -- 活动 pane 分隔线提亮
   pane_frame = true,             -- 聚焦 pane 圆角矩形
-  pane_frame_edges = "shared",   -- "shared" | "screen"
+  pane_frame_edges = "screen",   -- "screen"（默认）| "shared"
   variant = "default",           -- "default" | "blade"
 })
 ```

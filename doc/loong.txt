@@ -70,7 +70,7 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
       dim_inactive = true,     -- 非活动窗口背景压暗
       active_border = true,    -- 活动 pane 分隔线用更亮的银朱
       pane_frame = true,       -- 给聚焦 pane 画一圈圆角矩形
-      pane_frame_edges = "shared", -- shared 只画窗间分隔线；screen 贴屏幕边也画
+      pane_frame_edges = "screen", -- screen 贴屏幕边也画；shared 只画窗间分隔线
       variant = "default",     -- 见 |loong-variants|
     })
 <
@@ -95,10 +95,10 @@ pane_frame ~
     透明浮窗（style=minimal / border=none / focusable=false / mouse=false），
     在 scratch buffer 里填 box-drawing 字符围成框。原生实现，无外部依赖。
 
-    默认 `pane_frame_edges = "shared"`：只画在真实存在的窗间分隔线上，
-    贴屏幕边 / tabline / statusline 的那一侧不画，因此贴边的 pane 只有面向
-    相邻窗口的边。设成 `"screen"` 会贴屏幕边缘也画，观感更完整，但可能压住
-    最外一圈内容。注意浮窗本身不算 pane：只有真实窗口时才画框，打开 hover /
+    默认 `pane_frame_edges = "screen"`：贴屏幕边缘也画，保证聚焦 pane 的框
+    完整可见（贴边那一侧会落在最外一圈 gutter / 内容上）。设成 `"shared"`
+    则只画真实存在的窗间分隔线、贴屏幕边不画，更克制但框可能不完整。
+    注意浮窗本身不算 pane：只有真实窗口时才画框，打开 hover /
     notify 等浮窗不会触发或残留边框。`:Loong pane_frame` 可开关。
 
     注意区别：|loong-border| 的 lattice 是两窗之间的「分隔线」（Neovim split
@@ -107,8 +107,9 @@ pane_frame ~
 
                                               *loong-config-pane_frame_edges*
 pane_frame_edges ~
-    "shared"（默认）只画真实窗间分隔线，贴屏幕边 / tabline / statusline 的
-    一侧不画；"screen" 贴屏幕边缘也画，观感更完整，但可能压住最外一圈内容。
+    "screen"（默认）贴屏幕边缘也画，保证聚焦 pane 的框完整可见，贴边那一侧
+    会落在最外一圈 gutter / 内容上；"shared" 只画真实窗间分隔线，贴屏幕边 /
+    tabline / statusline 的那一侧不画，更克制但框可能不完整。
 
 ==============================================================================
 5. 边框样式                                            *loong-border*
@@ -180,7 +181,7 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
     结构边框     暗胭脂   #5E272C
     点睛（光标） 银朱     #F43E06
     错误         夕阳红   #DE2A18
-    关键字       绛紫     #9B5A6E
+    关键字       绛紫     #B06A80
     插入/警示    朱红     #FF4C00
     警告/数字    琥珀黄   #FEBA07
     函数/标题    缃色     #F0C239

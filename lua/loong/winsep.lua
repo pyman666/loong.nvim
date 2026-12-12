@@ -2,9 +2,9 @@
 -- 借鉴 colorful-winsep.nvim：用 nvim_open_win 开 relative="editor" 的透明浮窗，
 -- 在 scratch buffer 里填 box-drawing 字符，围成矩形。原生实现，无外部依赖。
 --
--- 默认只画在「窗间分隔线」上（pane_frame_edges = "shared"），不会压正文 /
--- tabline / statusline；贴屏幕边的那一侧直接跳过。pane_frame_edges = "screen"
--- 会贴屏幕边缘也画，观感更完整，但可能压住最外一圈内容（或被 statusline 遮住）。
+-- 默认 pane_frame_edges = "screen"：贴屏幕边缘也画，保证聚焦 pane 的框完整可见
+-- （贴边那一侧会落在最外一圈 gutter / 内容上）。改成 "shared" 只画真实窗间
+-- 分隔线、贴屏幕边不画，更克制但框可能不完整。
 --
 -- 竖边窗口是 width=1 height=h，buffer 需 h 行每行一个 │；横边是 height=1
 -- width=w，buffer 单行 w 个 ─。行列方向别搞反，否则字符被窗口裁掉不显示。

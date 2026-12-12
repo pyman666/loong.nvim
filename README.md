@@ -46,7 +46,7 @@ require("loong").setup({
   dim_inactive = true,        -- 非活动窗口背景压暗
   active_border = true,       -- 活动 pane 分隔线用更亮的银朱
   pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
-  pane_frame_edges = "shared", -- "shared" 只画窗间分隔线 | "screen" 贴屏幕边也画
+  pane_frame_edges = "screen", -- "screen" 贴屏幕边也画（默认，框完整）| "shared" 只画窗间分隔线
   variant = "default",        -- "default" | "blade"
 })
 ```
@@ -60,9 +60,10 @@ require("loong").setup({
 - **`border = "lattice"`**（原生）：split 之间画红色盒线（`┃ ━ ╋`），是两窗之间
   的**分隔线**。Neovim 的 split 固定只有 1 格，做不出完整矩形。
 - **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  沿**聚焦 pane** 画圆角框（银朱）。默认 `pane_frame_edges = "shared"` 只画在
-  真实窗间分隔线上，贴屏幕边 / tabline / statusline 的一侧不画，不会压住正文；
-  浮窗不算 pane，单窗口或只有浮窗时不画。
+  沿**聚焦 pane** 画圆角框（银朱）。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
+  保证框完整可见（贴边那一侧会落在最外一圈 gutter/内容上）；改成 `"shared"` 则只画
+  真实窗间分隔线、贴屏幕边不画（更克制但框可能不完整）。浮窗不算 pane，
+  单窗口或只有浮窗时不画。
 
 只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。
 `:Loong pane_frame` 可运行时开关。
@@ -125,7 +126,7 @@ opts = { options = { theme = "loong" } }
 | 结构边框 | 暗胭脂 | `#5E272C` |
 | 点睛（光标/活动框） | 银朱 | `#F43E06` |
 | 错误 | 夕阳红 | `#DE2A18` |
-| 关键字 | 绛紫 | `#9B5A6E` |
+| 关键字 | 绛紫 | `#B06A80` |
 | 数字/警告 | 琥珀黄 | `#FEBA07` |
 | 函数/标题 | 缃色 | `#F0C239` |
 | 类型 | 群青 | `#4C8DAE` |

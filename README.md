@@ -46,6 +46,7 @@ require("loong").setup({
   dim_inactive = true,        -- 非活动窗口背景压暗
   active_border = true,       -- 活动 pane 分隔线用更亮的银朱
   pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
+  pane_frame_edges = "shared", -- "shared" 只画窗间分隔线 | "screen" 贴屏幕边也画
   variant = "default",        -- "default" | "blade"
 })
 ```
@@ -59,9 +60,11 @@ require("loong").setup({
 - **`border = "lattice"`**（原生）：split 之间画红色盒线（`┃ ━ ╋`），是两窗之间
   的**分隔线**。Neovim 的 split 固定只有 1 格，做不出完整矩形。
 - **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  给**聚焦 pane 围一圈完整的圆角矩形**（银朱）。这才是「每个 pane 一个框」的观感。
+  沿**聚焦 pane** 画圆角框（银朱）。默认 `pane_frame_edges = "shared"` 只画在
+  真实窗间分隔线上，贴屏幕边 / tabline / statusline 的一侧不画，不会压住正文；
+  浮窗不算 pane，单窗口或只有浮窗时不画。
 
-只想用矩形框、不要分隔线的话：`border = "none"` + `pane_frame = true`。
+只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。
 `:Loong pane_frame` 可运行时开关。
 
 ### 边框样式
@@ -69,8 +72,8 @@ require("loong").setup({
 | 值 | 效果 |
 |---|---|
 | `"lattice"`（默认） | `┃ ━ ┫ ┣ ┻ ┳ ╋` 红色盒线，split 拐角相连 |
-| `"gap"` | 分隔格用空格 + 红色背景，视觉上是一条红色留白 |
-| `"none"` | 不覆盖 `fillchars`，但分隔线仍使用主题的红/暗色 |
+| `"gap"` | 分隔格用空格 + 暗胭脂背景，视觉上是一条暗红留白 |
+| `"none"` | 不覆盖 `fillchars`（切回时还原主题改过的分隔字符），分隔线仍使用主题色 |
 
 > Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；屏幕最外沿也没有外框。
 > v1 先做「1 格红色盒线 + 内侧 gutter」，详情见 plan.md 第 4 节。
@@ -78,7 +81,7 @@ require("loong").setup({
 ## 变体
 
 `loong`（默认）之外还有一个高对比变体 `loong-blade`：更黑的底、更亮的正文与红、
-注释提亮到 ≥ 4.5:1，非活动 pane 不压暗。
+注释提亮到 ≥ 4.5:1，非活动 pane 不压暗、关键字加粗。
 
 ```lua
 vim.cmd.colorscheme("loong")        -- 默认
@@ -95,6 +98,8 @@ vim.cmd.colorscheme("loong-blade")  -- 高对比
 :Loong variant default|blade     切换变体
 :Loong transparent               翻转透明背景
 :Loong dim_inactive              翻转非活动压暗
+:Loong active_border             翻转活动分隔线高亮
+:Loong pane_frame                翻转聚焦 pane 矩形框
 :Loong italic_comments           翻转斜体注释
 :Loong bold_keywords             翻转关键字加粗
 :Loong terminal_colors           翻转 terminal 16 色

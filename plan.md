@@ -32,28 +32,32 @@
 | 主背景 | 墨 | `#0B0B0D` | Normal 背景 |
 | 次背景 | 玄 | `#141216` | 非活动窗口、winbar、tabline |
 | 浮窗/菜单 | 黛 | `#1D1B22` | NormalFloat、Pmenu、StatusLine |
-| 深红底 | 豆沙 | `#481E1C` | 选中菜单、LspReferenceWrite |
-| 边框 | 赤 | `#C3272B` | WinSeparator、FloatBorder、分割线 |
-| 主强调 | 银朱 | `#F43E06` | 光标、标题、当前行号、关键字 |
+| 深一档 | 黛 | `#26232B` | DiagnosticVirtualText、次要浮窗 |
+| 缝隙 | 缝 | `#08080A` | NormalNC、gutter |
+| 选中/Visual | 黛青 | `#23282B` / `#2E3A40` | Visual、PmenuSel、LspReference |
+| 结构边框 | 暗胭脂 | `#5E272C` | WinSeparator、FloatBorder |
+| 更暗缝边 | 暗胭脂 | `#3E1E22` | 非活动 / 留白 |
+| 主强调 | 银朱 | `#F43E06` | 光标、活动 pane 边框 |
 | 错误 | 夕阳红 | `#DE2A18` | DiagnosticError、删除 |
 | 插入/警示红 | 朱红 | `#FF4C00` | 插入模式、强提示 |
 | 暗红装饰 | 胭脂 | `#9D2933` | 次级红、装饰 |
 | 警告/数字 | 琥珀黄 | `#FEBA07` | Warning、Number、Boolean |
 | 函数/常量 | 缃色 | `#F0C239` | Function、常量 |
 | 柔金 | 金 | `#EACD76` | Special、标题点缀 |
+| 黄栌 | 黄栌 | `#E29C45` | 调试、辅助强调 |
 | 字符串 | 竹青 | `#789262` | String |
 | 亮绿 | 松花 | `#BCE672` | 插入模式、diff 前景 |
 | diff add | 薄荷绿 | `#207F4C` | GitSignsAdd、Added |
-| hint/cyan | 蓝绿 | `#12A182` | DiagnosticHint、类型辅助 |
+| hint/cyan | 蓝绿 | `#12A182` | DiagnosticHint |
 | info | 石青 | `#1685A9` | DiagnosticInfo |
 | 类型 | 群青 | `#4C8DAE` | Type、StorageClass |
 | 蓝 | 靛青 | `#177CB0` | 链接、信息补充 |
-| 紫调 | 绛紫 | `#8C4356` | PreProc、Macro |
+| 关键字/紫调 | 绛紫 | `#B06A80` | Keyword、PreProc、Macro（对墨底 4.89:1） |
 | 注释/次要 | 苍 | `#75878A` | Comment（斜体）、secondary text |
+| 更暗次要 | 苍 | `#4A464E` | LineNr、NonText |
 | 正文 | 缟 | `#EDE6DA` | Normal fg |
-| 运算符 | 檀 | `#B36D61` | Operator、柔玫瑰 |
+| 运算符 | 檀 | `#B36D61` | Operator |
 | 冷白标点 | 月白 | `#D6E4E5` | Delimiter、标点 |
-| 暖橙 | 黄栌 | `#E29C45` | 调试、辅助强调 |
 
 ### 3.2 语义映射
 
@@ -61,14 +65,14 @@
 |---|---|
 | 正文 | 缟 `#EDE6DA` |
 | 注释 | 苍 `#75878A`，斜体 |
-| 关键字 / 条件 / 重复 | 绛紫 `#9B5A6E`（把红让给错误/点睛） |
+| 关键字 / 条件 / 重复 | 绛紫 `#B06A80`（把红让给错误/点睛） |
 | 函数 | 缃色 `#F0C239` |
 | 类型 / 存储类 | 群青 `#4C8DAE` |
 | 字符串 | 竹青 `#789262` |
 | 数字 / 布尔 / 常量 | 琥珀黄 `#FEBA07` |
 | 运算符 | 檀 `#B36D61` |
 | 标点 / 分隔符 | 月白 `#D6E4E5` |
-| PreProc / Macro | 绛紫 `#8C4356` |
+| PreProc / Macro | 绛紫 `#9B5A6E` |
 | 错误 | 夕阳红 `#DE2A18` |
 | 警告 | 琥珀黄 `#FEBA07` |
 | 信息 | 石青 `#1685A9` |
@@ -93,9 +97,11 @@
   **一条线**，受限于 Neovim split 固定 1 格，画不出完整矩形。
 - **矩形框 `pane_frame = true`**（默认，`lua/loong/winsep.lua`）：借鉴
   colorful-winsep.nvim —— 用 `nvim_open_win` 开若干 `relative="editor"` 的透明浮窗
-  （style=minimal / border=none / focusable=false / zindex=1），在 scratch buffer 里
-  填 box-drawing 字符，给**聚焦 pane 围一圈完整的圆角矩形**（银朱）。原生实现、无依赖。
-  切聚焦跟随，单窗口时不画。这才是「每个 pane 一个框」的观感。
+  （style=minimal / border=none / focusable=false / mouse=false / zindex=50），在
+  scratch buffer 里填 box-drawing 字符，沿**聚焦 pane** 画圆角框（银朱）。
+  原生实现、无依赖。默认 `pane_frame_edges = "shared"` 只画真实窗间分隔线，
+  贴屏幕边 / tabline / statusline 的一侧不画，因此贴边的 pane 只有面向相邻窗口
+  的边；浮窗不算 pane，单窗口或只有浮窗时不画。切聚焦跟随。
 
 其它：
 - **浮窗**：`vim.o.winborder = "rounded"`，配合 `FloatBorder` / `FloatTitle`。
@@ -105,15 +111,18 @@
 ### 4.2 做不到的（原生限制）
 
 - split 之间固定 1 格，没有真多格 gap；`winpadding` 仍是 draft PR。
-- 屏幕**最外沿**无外框（pane_frame 会钳到屏幕内，贴边的 pane 那一侧不画）。
+- 屏幕**最外沿**无外框：默认 `pane_frame_edges = "shared"` 贴边那一侧不画；
+  `"screen"` 会钳到屏幕内画，但可能压住最外一圈内容（或被 statusline 遮住）。
 - 真多格 gap 需 padding window（no-neck-pain 那类），侵入性强，v1 不做。
 
 ### 4.3 样式（option）
 
 - `border = "lattice"`（默认）：暗胭脂盒线分隔。
-- `border = "gap"`：分隔格用空格 + 暗色背景，视觉留白。
-- `border = "none"`：不覆盖 `fillchars`（配 `pane_frame` 只用矩形框）。
+- `border = "gap"`：分隔格用空格 + 暗胭脂背景，视觉留白。
+- `border = "none"`：不覆盖 `fillchars`（切回时会还原主题改过的分隔字符），
+  配 `pane_frame` 只用矩形框。
 - `pane_frame = true`（默认）：聚焦 pane 圆角矩形，`:Loong pane_frame` 开关。
+- `pane_frame_edges = "shared"`（默认）| `"screen"`：矩形框是否贴屏幕边缘。
 
 ## 5. 范围
 
@@ -133,8 +142,6 @@
 
 - [x] `:Loong` 命令：变体切换、透明/斜体/加粗开关、边框样式切换（`lua/loong/command.lua`）
 - [x] `loong-blade` 高对比变体（`lua/loong/variants.lua` + `colors/loong-blade.lua`）
-- [~] 盘龙 header（`lua/loong/dragon.lua` 提供纯 ASCII，snacks dashboard 可直接接；
-      双色 text chunk 版待在真机 snacks 上验证 API 后再补）
 - [ ] picker（snacks）/ noice / notify / trouble / bufferline 精修（已有基础组，待观感微调）
 - [x] `:help loong` 文档（`doc/loong.txt`）
 - [x] 活动 pane 边框高亮（原生 `winhighlight` 实现，`lua/loong/borders.lua`）
@@ -155,8 +162,9 @@ lua/loong/highlights.lua      -- 基础/语法/LSP/diagnostics/插件高亮
 lua/loong/borders.lua         -- winborder + fillchars + WinSeparator + 活动分隔线
 lua/loong/winsep.lua          -- 聚焦 pane 圆角矩形框（原生浮窗，借鉴 colorful-winsep）
 lua/loong/command.lua         -- `:Loong` 运行时控制
-lua/loong/dragon.lua          -- 盘龙 header ASCII（snacks dashboard 可用）
-lua/lualine/themes/loong.lua  -- lualine 主题
+lua/loong/lualine.lua         -- lualine 主题构造器（给两个变体复用）
+lua/lualine/themes/loong.lua  -- lualine 主题（跟随当前变体）
+lua/lualine/themes/loong-blade.lua -- lualine 高对比变体
 doc/loong.txt                 -- `:help loong`
 plan.md                       -- 本文件
 README.md                     -- 使用说明
@@ -176,10 +184,15 @@ README.md                     -- 使用说明
 require("loong").setup({
   transparent = false,           -- true: Normal bg = NONE
   border = "lattice",            -- "lattice" | "gap" | "none"
+  winborder = "rounded",         -- 浮窗边框
   italic_comments = true,
   bold_keywords = false,
   terminal_colors = true,
   dim_inactive = true,           -- NormalNC 压暗
+  active_border = true,          -- 活动 pane 分隔线提亮
+  pane_frame = true,             -- 聚焦 pane 圆角矩形
+  pane_frame_edges = "shared",   -- "shared" | "screen"
+  variant = "default",           -- "default" | "blade"
 })
 ```
 

@@ -1,8 +1,12 @@
--- loong.nvim pane 边框：给聚焦窗口画一圈完整的圆角矩形
--- 思路借鉴 colorful-winsep.nvim：用 nvim_open_win 开若干 relative="editor" 的
--- 透明浮窗（style=minimal / border=none / focusable=false / zindex 高于内容），
+-- loong.nvim pane 边框：给聚焦窗口画一圈圆角矩形
+-- 借鉴 colorful-winsep.nvim：用 nvim_open_win 开 relative="editor" 的透明浮窗，
 -- 在 scratch buffer 里填 box-drawing 字符，围成矩形。原生实现，无外部依赖。
--- 注意：竖边窗口是 width=1 height=h，buffer 需 h 行每行一个 │；横边是 height=1
+--
+-- 默认只画在「窗间分隔线」上（pane_frame_edges = "shared"），不会压正文 /
+-- tabline / statusline；贴屏幕边的那一侧直接跳过。pane_frame_edges = "screen"
+-- 会贴屏幕边缘也画，观感更完整，但可能压住最外一圈内容（或被 statusline 遮住）。
+--
+-- 竖边窗口是 width=1 height=h，buffer 需 h 行每行一个 │；横边是 height=1
 -- width=w，buffer 单行 w 个 ─。行列方向别搞反，否则字符被窗口裁掉不显示。
 
 local M = {}
@@ -13,7 +17,10 @@ local EDGES = { "up", "down", "left", "right" }
 local state = {
   bufs = nil, -- 4 个 scratch buffer，全局共享
   frames = {}, -- tabpage -> { up=winid, down=winid, left=winid, right=winid }
+  text = {}, -- edge -> 上次写入的文本，避免重复 set_lines
   enabled = true,
+  palette = nil,
+  edges = "shared", -- "shared" | "screen"
 }
 
 --- 高亮组：聚焦 pane 边框用银朱点睛
@@ -44,7 +51,8 @@ local function show_win(buf, winid, row, col, width, height)
     style = "minimal",
     border = "none",
     focusable = false,
-    zindex = 50, -- 要浮在相邻窗口之上，否则左右竖边被内容盖住
+    mouse = false, -- 不吞鼠标点击/滚轮，事件穿透到下层窗口
+    zindex = 50, -- 要浮在所有普通窗口之上
     width = math.max(width, 1),
     height = math.max(height, 1),
     row = row,
@@ -58,8 +66,11 @@ local function show_win(buf, winid, row, col, width, height)
     id = vim.api.nvim_open_win(buf, false, cfg)
   end
   -- winhl 是 window option，不能用 config 表传，单独设
-  vim.api.nvim_set_option_value("winhighlight",
-    "Normal:LoongPaneFrame,NormalFloat:LoongPaneFrame", { win = id })
+  vim.api.nvim_set_option_value(
+    "winhighlight",
+    "Normal:LoongPaneFrame,NormalFloat:LoongPaneFrame",
+    { win = id }
+  )
   return id
 end
 
@@ -69,57 +80,165 @@ local function hide_win(winid)
   end
 end
 
---- 计算聚焦窗口四周四条边，返回 { edge = {row, col, w, h, lines} } 或 nil
+--- 当前 tab 的真实窗口（排除浮窗）
+local function real_wins()
+  local wins = {}
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(win).relative == "" then
+      local pos = vim.api.nvim_win_get_position(win)
+      wins[#wins + 1] = {
+        win = win,
+        row = pos[1],
+        col = pos[2],
+        h = vim.api.nvim_win_get_height(win),
+        w = vim.api.nvim_win_get_width(win),
+      }
+    end
+  end
+  return wins
+end
+
+local function covers_rows(o, row, h)
+  return o.row <= row and o.row + o.h >= row + h
+end
+
+local function covers_cols(o, col, w)
+  return o.col <= col and o.col + o.w >= col + w
+end
+
+--- 只返回真实存在的窗间分隔线位置（不碰屏幕边缘）
+local function shared_edges(row, col, h, w, wins, cur)
+  local top, bottom, left, right
+  for _, o in ipairs(wins) do
+    if o.win ~= cur then
+      if covers_cols(o, col, w) then
+        if o.row + o.h == row - 1 then
+          top = row - 1
+        end
+        if o.row == row + h + 1 then
+          bottom = row + h
+        end
+      end
+      if covers_rows(o, row, h) then
+        if o.col + o.w == col - 1 then
+          left = col - 1
+        end
+        if o.col == col + w + 1 then
+          right = col + w
+        end
+      end
+    end
+  end
+  return top, bottom, left, right
+end
+
+--- 贴屏幕边缘也画（观感完整，但可能压内容 / 被 statusline 挡住）
+local function screen_edges(row, col, h, w)
+  local top = math.max(row - 1, 0)
+  local bottom = math.min(row + h, vim.o.lines - 1)
+  local left = math.max(col - 1, 0)
+  local right = math.min(col + w, vim.o.columns - 1)
+  return top, bottom, left, right
+end
+
+--- 计算聚焦窗口四周的边，返回 { edge = {row, col, w, h, text} } 或 nil
 local function layout()
   if vim.api.nvim_win_get_config(0).relative ~= "" then
     return nil -- 聚焦的是浮窗，不画
   end
-  if #vim.api.nvim_tabpage_list_wins(0) < 2 then
-    return nil -- 只有一个窗口时不画（屏幕边缘画框没意义）
+
+  local wins = real_wins()
+  if #wins < 2 then
+    return nil -- 只有一个真实窗口时不画（浮窗不算）
   end
 
-  local pos = vim.api.nvim_win_get_position(0)
-  local row, col = pos[1], pos[2]
-  local h, w = vim.fn.winheight(0), vim.fn.winwidth(0)
-  local lines, columns = vim.o.lines, vim.o.columns
+  local curwin = vim.api.nvim_get_current_win()
+  local cur
+  for _, w in ipairs(wins) do
+    if w.win == curwin then
+      cur = w
+      break
+    end
+  end
+  if not cur then
+    return nil
+  end
 
-  -- 矩形四条边界线，各自 clamp 到屏幕内：贴屏幕边的 pane 边框内移，
-  -- 保证矩形永远闭合（代价：贴边的 pane 边框会压住最外一圈内容/gutter）。
-  local top = math.max(row - 1, 0)
-  local bottom = math.min(row + h, lines - 1)
-  local lefc = math.max(col - 1, 0)
-  local rigc = math.min(col + w, columns - 1)
-  if bottom - top < 2 or rigc - lefc < 2 then
-    return nil -- 屏幕太小放不下边框
+  local row, col, h, w = cur.row, cur.col, cur.h, cur.w
+  local top, bottom, left, right
+  if state.edges == "screen" then
+    top, bottom, left, right = screen_edges(row, col, h, w)
+  else
+    top, bottom, left, right = shared_edges(row, col, h, w, wins, curwin)
+  end
+
+  -- 不画到命令行上
+  local max_row = vim.o.lines - vim.o.cmdheight - 1
+  if top and top > max_row then
+    top = nil
+  end
+  if bottom and bottom > max_row then
+    bottom = nil
+  end
+  if not (top or bottom or left or right) then
+    return nil
   end
 
   local out = {}
+  local x1 = left or col
+  local x2 = right or (col + w - 1)
+  local span = x2 - x1 + 1
+  if span < 1 then
+    return nil
+  end
 
-  -- 上/下横边：从 lefc 到 rigc，两端画圆角
   local function horiz(drow, lcorner, rcorner)
-    local span = rigc - lefc + 1
-    local text = lcorner .. C.h:rep(span - 2) .. rcorner
-    return { row = drow, col = lefc, w = span, h = 1, text = text }
+    if span == 1 then
+      return { row = drow, col = x1, w = 1, h = 1, text = C.h }
+    end
+    local t = {}
+    t[1] = left and lcorner or C.h
+    for _ = 2, span - 1 do
+      t[#t + 1] = C.h
+    end
+    t[#t + 1] = right and rcorner or C.h
+    return { row = drow, col = x1, w = span, h = 1, text = table.concat(t) }
   end
 
-  out.up = horiz(top, C.tl, C.tr)
-  out.down = horiz(bottom, C.bl, C.br)
-
-  -- 左 / 右竖边：填在两条横线之间（不含角，角由横线承担）。
-  -- 浮窗 width=1 height=n，buffer 需 n 行每行一个 │（换行分隔）。
-  local vspan = bottom - top - 1
-  local vtext = {}
-  for _ = 1, vspan do
-    vtext[#vtext + 1] = C.v
+  if top then
+    out.up = horiz(top, C.tl, C.tr)
   end
-  local vbody = table.concat(vtext, "\n")
-  out.left = { row = top + 1, col = lefc, w = 1, h = vspan, text = vbody }
-  out.right = { row = top + 1, col = rigc, w = 1, h = vspan, text = vbody }
+  if bottom then
+    out.down = horiz(bottom, C.bl, C.br)
+  end
+
+  -- 竖边填在两条横线之间（不含角，角由横线承担）
+  local y1 = (top and top + 1) or row
+  local y2 = (bottom and bottom - 1) or (row + h - 1)
+  local vspan = y2 - y1 + 1
+  if vspan >= 1 and (left or right) then
+    local t = {}
+    for _ = 1, vspan do
+      t[#t + 1] = C.v
+    end
+    local text = table.concat(t, "\n")
+    if left then
+      out.left = { row = y1, col = left, w = 1, h = vspan, text = text }
+    end
+    if right then
+      out.right = { row = y1, col = right, w = 1, h = vspan, text = text }
+    end
+  end
+
   return out
 end
 
---- 把 text 写进 buffer（按行）
-local function fill_buf(buf, text)
+--- 把 text 写进 buffer（按行）；文本没变就跳过
+local function fill_buf(edge, buf, text)
+  if state.text[edge] == text then
+    return
+  end
+  state.text[edge] = text
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, "\n", { plain = true }))
 end
 
@@ -128,10 +247,8 @@ function M.update()
   if not state.enabled then
     return
   end
-  local ok, palette = pcall(require, "loong.palette")
-  if ok then
-    set_hl(palette)
-  end
+  local palette = state.palette or require("loong.palette")
+  set_hl(palette)
 
   local tab = vim.api.nvim_get_current_tabpage()
   local frame = state.frames[tab]
@@ -150,7 +267,7 @@ function M.update()
   for i, edge in ipairs(EDGES) do
     local geo = lay[edge]
     if geo then
-      fill_buf(bufs[i], geo.text)
+      fill_buf(edge, bufs[i], geo.text)
       frame[edge] = show_win(bufs[i], frame[edge], geo.row, geo.col, geo.w, geo.h)
     else
       hide_win(frame[edge])
@@ -172,30 +289,58 @@ function M.clear()
   state.frames[tab] = nil
 end
 
+--- 清掉所有 tab 的边框
+function M.clear_all()
+  local tabs = {}
+  for tab in pairs(state.frames) do
+    tabs[#tabs + 1] = tab
+  end
+  for _, tab in ipairs(tabs) do
+    local frame = state.frames[tab]
+    for _, edge in ipairs(EDGES) do
+      hide_win(frame[edge])
+    end
+    state.frames[tab] = nil
+  end
+end
+
 --- 开关
 function M.enable(v)
   state.enabled = v
   if not v then
-    M.clear()
+    M.clear_all()
   else
     M.update()
   end
 end
 
 --- 注册 autocmd（幂等）。layout 要等窗口停稳，统一 vim.schedule。
-function M.setup(opts)
-  state.enabled = opts and opts.pane_frame ~= false
+---@param opts? table
+---@param palette? table
+function M.setup(opts, palette)
+  opts = opts or {}
+  state.palette = palette or state.palette
+  state.edges = opts.pane_frame_edges == "screen" and "screen" or "shared"
+  state.enabled = opts.pane_frame ~= false
+  if state.palette then
+    set_hl(state.palette)
+  end
+
   local group = vim.api.nvim_create_augroup("LoongPaneFrame", { clear = true })
-  vim.api.nvim_create_autocmd(
-    { "WinEnter", "WinNew", "WinClosed", "WinResized", "VimResized", "TabEnter", "VimEnter" },
-    {
-      group = group,
-      callback = function()
-        vim.schedule(M.update)
-      end,
-    }
-  )
-  vim.schedule(M.update)
+  if state.enabled then
+    vim.api.nvim_create_autocmd(
+      { "WinEnter", "WinNew", "WinClosed", "WinResized", "VimResized", "TabEnter", "VimEnter" },
+      {
+        group = group,
+        callback = function()
+          vim.schedule(M.update)
+        end,
+      }
+    )
+    vim.schedule(M.update)
+  else
+    M.clear_all()
+  end
 end
 
 return M

@@ -25,6 +25,10 @@ local GAP = {
   verthoriz = " ",
 }
 
+local THEME_FILLKEYS = {
+  "vert", "vertleft", "vertright", "horiz", "horizup", "horizdown", "verthoriz",
+}
+
 local function parse(s)
   local map = {}
   for item in tostring(s or ""):gmatch("[^,]+") do
@@ -44,59 +48,145 @@ local function encode(map)
   return table.concat(out, ",")
 end
 
--- 活动 pane 边框：用 window-local `winhighlight` 把分隔线映射到更亮的银朱。
--- 原生无插件实现；只动 WinSeparator/VertSplit，保留用户其它 winhighlight 项。
-local ACTIVE_KEYS = { "WinSeparator", "VertSplit" }
-local ACTIVE_GROUP = "LoongWinSepActive"
+-- 第一次改 fillchars 前保存原值，`border = "none"` 时能精确还原我们改过的键，
+-- 同时保留 LazyVim 等设置的 eob / fold / diff 等其它字段。
+local saved_fillchars = nil
 
-local function set_win_sep(win, active, opts)
-  local cur = vim.api.nvim_get_option_value("winhighlight", { win = win })
-  local map = parse(cur)
-  for _, key in ipairs(ACTIVE_KEYS) do
-    -- 非活动窗口显式映射回默认组，避免依赖空值清除
-    map[key] = active and ACTIVE_GROUP or key
+local function apply_fillchars(chars)
+  local cur = vim.api.nvim_get_option_value("fillchars", {})
+  if saved_fillchars == nil then
+    saved_fillchars = cur
   end
-  vim.api.nvim_set_option_value("winhighlight", encode(map), { win = win })
+  local map = parse(cur)
+  for k, v in pairs(chars) do
+    map[k] = v
+  end
+  vim.o.fillchars = encode(map)
 end
 
-local function update_active(opts)
-  if not opts.active_border then
+local function restore_fillchars()
+  if saved_fillchars == nil then
+    return
+  end
+  local map = parse(vim.api.nvim_get_option_value("fillchars", {}))
+  local saved = parse(saved_fillchars)
+  for _, key in ipairs(THEME_FILLKEYS) do
+    map[key] = saved[key]
+  end
+  vim.o.fillchars = encode(map)
+  saved_fillchars = nil
+end
+
+-- 活动 pane 边框：用 window-local `winhighlight` 把分隔线映射到更亮的银朱。
+-- 原生无插件实现；只记录/还原 WinSeparator / VertSplit，保留用户其它 winhighlight 项。
+local ACTIVE_KEYS = { "WinSeparator", "VertSplit" }
+local ACTIVE_GROUP = "LoongWinSepActive"
+local active_original = {} -- win -> { WinSeparator = value|nil, VertSplit = value|nil }
+
+-- 当前生效的 opts。异步回调只读这里，避免旧一次 load 的闭包在切开关后
+-- 把活动边框又贴回去。
+local current = { active_border = true }
+
+local function get_winhl(win)
+  return vim.api.nvim_get_option_value("winhighlight", { win = win })
+end
+
+local function set_winhl(win, value)
+  vim.api.nvim_set_option_value("winhighlight", value, { win = win })
+end
+
+local function capture_winhl(win)
+  if active_original[win] == nil then
+    local map = parse(get_winhl(win))
+    local saved = {}
+    for _, key in ipairs(ACTIVE_KEYS) do
+      saved[key] = map[key]
+    end
+    active_original[win] = saved
+  end
+end
+
+local function set_win_sep(win, active)
+  if vim.api.nvim_win_get_config(win).relative ~= "" then
+    return -- 浮窗没有分隔线
+  end
+  capture_winhl(win)
+  local map = parse(get_winhl(win))
+  local orig = active_original[win] or {}
+  for _, key in ipairs(ACTIVE_KEYS) do
+    if active then
+      map[key] = ACTIVE_GROUP
+    else
+      map[key] = orig[key]
+    end
+  end
+  local value = encode(map)
+  if value ~= get_winhl(win) then
+    set_winhl(win, value)
+  end
+end
+
+--- 还原所有窗口的 WinSeparator / VertSplit 映射
+local function restore_all()
+  for win, orig in pairs(active_original) do
+    if vim.api.nvim_win_is_valid(win) then
+      local map = parse(get_winhl(win))
+      for _, key in ipairs(ACTIVE_KEYS) do
+        map[key] = orig[key]
+      end
+      set_winhl(win, encode(map))
+    end
+    active_original[win] = nil
+  end
+end
+
+local function update_active()
+  for win in pairs(active_original) do
+    if not vim.api.nvim_win_is_valid(win) then
+      active_original[win] = nil
+    end
+  end
+  if not current.active_border then
+    restore_all()
     return
   end
   local cur = vim.api.nvim_get_current_win()
   for _, win in ipairs(vim.api.nvim_list_wins()) do
     if vim.api.nvim_win_is_valid(win) then
-      set_win_sep(win, win == cur, opts)
+      set_win_sep(win, win == cur)
     end
   end
 end
 
-local function setup_autocmd(opts)
+local function setup_autocmd()
   local group = vim.api.nvim_create_augroup("LoongActiveBorder", { clear = true })
-  vim.api.nvim_create_autocmd({ "WinEnter", "VimEnter" }, {
-    group = group,
-    callback = function()
-      update_active(opts)
-    end,
-  })
+  if not current.active_border then
+    restore_all()
+    return
+  end
+  vim.api.nvim_create_autocmd(
+    { "WinEnter", "WinNew", "WinClosed", "TabEnter", "VimEnter" },
+    {
+      group = group,
+      callback = function()
+        vim.schedule(update_active)
+      end,
+    }
+  )
 end
 
 function M.apply(opts, palette)
   opts = opts or {}
   local p = palette or base_palette
+  current = opts
   vim.o.winborder = opts.winborder or "rounded"
 
   local style = opts.border or "lattice"
   if style == "none" then
-    return
+    restore_fillchars()
+  else
+    apply_fillchars(style == "gap" and GAP or LATTICE)
   end
-
-  local chars = style == "gap" and GAP or LATTICE
-  local map = parse(vim.api.nvim_get_option_value("fillchars", {}))
-  for k, v in pairs(chars) do
-    map[k] = v
-  end
-  vim.o.fillchars = encode(map)
 
   if style == "gap" then
     -- 实心红条，视觉上是一条红色留白
@@ -115,11 +205,9 @@ function M.apply(opts, palette)
     bg = opts.transparent and "NONE" or p.bg,
   })
 
-  setup_autocmd(opts)
+  setup_autocmd()
   -- 首次加载时立即应用一次
-  vim.schedule(function()
-    update_active(opts)
-  end)
+  vim.schedule(update_active)
 end
 
 return M

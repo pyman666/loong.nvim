@@ -9,7 +9,16 @@ end
 
 local BORDER_VALUES = { "lattice", "gap", "none" }
 local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
-local VARIANT_VALUES = { "default", "blade" }
+
+--- 变体名从 definitions 读取，新增变体无需改命令。
+local function variant_values()
+  local out = {}
+  for name in pairs(require("loong.variants").definitions) do
+    out[#out + 1] = name
+  end
+  table.sort(out)
+  return out
+end
 
 --- 补全：从候选里挑以 `arg` 开头的项
 local function complete_list(values, arg)
@@ -22,9 +31,9 @@ local function complete_list(values, arg)
   return out
 end
 
---- 布尔翻转
+--- 布尔翻转（按生效配置翻转，兼容变体默认值）
 local function toggle(name, label)
-  local cur = cfg.get()[name]
+  local cur = require("loong").opts()[name]
   cfg.set(name, not cur)
   reload()
   vim.notify(("loong: %s = %s"):format(label, tostring(not cur)), vim.log.levels.INFO)
@@ -65,6 +74,10 @@ local handlers = {
     vim.notify(("loong: pane_frame = %s"):format(tostring(on)), vim.log.levels.INFO)
   end,
 
+  active_border = function()
+    toggle("active_border", "active_border")
+  end,
+
   italic_comments = function()
     toggle("italic_comments", "italic_comments")
   end,
@@ -78,8 +91,9 @@ local handlers = {
   end,
 
   variant = function(arg)
-    if not vim.tbl_contains(VARIANT_VALUES, arg) then
-      vim.notify("loong: variant 取值 default | blade", vim.log.levels.WARN)
+    local values = variant_values()
+    if not vim.tbl_contains(values, arg) then
+      vim.notify("loong: variant 取值 " .. table.concat(values, " | "), vim.log.levels.WARN)
       return
     end
     cfg.set("variant", arg)
@@ -93,11 +107,12 @@ local handlers = {
   end,
 
   info = function()
-    local c = cfg.get()
+    -- 用生效配置，体现变体默认值（如 blade 的 bold_keywords）
+    local c = require("loong").opts()
     local lines = { "# loong config" }
     for _, k in ipairs({
       "variant", "border", "winborder", "transparent", "dim_inactive",
-      "active_border", "pane_frame",
+      "active_border", "pane_frame", "pane_frame_edges",
       "italic_comments", "bold_keywords", "terminal_colors",
     }) do
       lines[#lines + 1] = ("%s = %s"):format(k, tostring(c[k]))
@@ -129,12 +144,12 @@ function M.complete(_, arg)
     return complete_list(WINBORDER_VALUES, val or "")
   end
   if sub == "variant" then
-    return complete_list(VARIANT_VALUES, val or "")
+    return complete_list(variant_values(), val or "")
   end
   return {}
 end
 
---- 执行 `:Loong {sub}[ ={arg}]`
+--- 执行 `:Loong {sub} [{arg}]`
 function M.run(args)
   local sub, arg = args:match("^(%S+)%s*(.*)$")
   sub = sub or "info"

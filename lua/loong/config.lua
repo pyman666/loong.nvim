@@ -10,17 +10,26 @@ M.defaults = {
   terminal_colors = true,
   dim_inactive = true, -- 非活动窗口背景压暗
   active_border = true, -- 活动 pane 边框用更亮的银朱（winhighlight 实现）
-  pane_frame = true, -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
+  pane_frame = true, -- 沿聚焦 pane 画圆角框（原生浮窗实现）
+  pane_frame_edges = "shared", -- "shared"（只画窗间分隔线）| "screen"（贴屏幕边也画）
   variant = "default", -- "default" | "blade"
 }
 
 local config = vim.deepcopy(M.defaults)
 
---- 合并并保存配置，返回最终配置。
+-- 记录用户显式设置过的键。变体的 opts 只作为「默认值」，
+-- 不能覆盖用户（或 `:Loong ...`）显式设置的值。
+local explicit = {}
+
+--- 增量合并并保存配置，返回最终配置。可多次调用。
 ---@param opts? table
 ---@return table
 function M.setup(opts)
-  config = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts or {})
+  opts = opts or {}
+  config = vim.tbl_deep_extend("force", config, opts)
+  for key in pairs(opts) do
+    explicit[key] = true
+  end
   return config
 end
 
@@ -30,11 +39,25 @@ function M.get()
   return config
 end
 
---- 修改单个配置项。
+--- 修改单个配置项，并标记为用户显式设置。
 ---@param key string
 ---@param value any
 function M.set(key, value)
   config[key] = value
+  explicit[key] = true
+end
+
+--- 某个键是否由用户显式设置过（变体默认值不应覆盖它）。
+---@param key string
+---@return boolean
+function M.is_explicit(key)
+  return explicit[key] == true
+end
+
+--- 恢复默认配置（主要用于测试 / 重新 setup）。
+function M.reset()
+  config = vim.deepcopy(M.defaults)
+  explicit = {}
 end
 
 return M

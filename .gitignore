@@ -3,6 +3,4 @@ doc/tags
 tags
 
 # 临时 / 测试产物
-*.txt
-!README.md
 lt*.vim

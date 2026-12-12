@@ -38,7 +38,7 @@ local M = {
   blue = "#4C8DAE", -- 群青
   blue_deep = "#177CB0", -- 靛青
   info = "#1685A9", -- 石青
-  purple = "#9B5A6E", -- 绛紫（提亮：关键字主色）
+  purple = "#B06A80", -- 绛紫（关键字主色，对墨底 4.89:1 ≥ 4.5）
 
   -- 中性
   fg = "#EDE6DA", -- 缟
@@ -64,7 +64,7 @@ M.terminal = {
   M.purple, -- 5 品红（绛紫）
   M.cyan, -- 6 青（蓝绿）
   M.fg_cool, -- 7 白（月白）
-  M.muted2, -- 8 亮黑（苍）
+  M.muted, -- 8 亮黑（苍，保证 agent CLI dim 文本可读）
   M.red_bright, -- 9 亮红（银朱）
   M.green_bright, -- 10 亮绿（松花）
   M.amber, -- 11 亮黄（琥珀黄）

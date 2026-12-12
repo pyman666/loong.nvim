@@ -61,7 +61,7 @@ function M.resolve(name)
     palette.purple, -- 5 品红
     palette.cyan, -- 6 青
     palette.fg_cool, -- 7 白
-    palette.muted2, -- 8 亮黑
+    palette.muted, -- 8 亮黑
     palette.red_bright, -- 9 亮红
     palette.green_bright, -- 10 亮绿
     palette.amber, -- 11 亮黄

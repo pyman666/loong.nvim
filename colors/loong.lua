@@ -1,1 +1,1 @@
-require("loong.variants").load("default")
+require("loong").load()

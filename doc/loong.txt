@@ -252,6 +252,16 @@ opts： >lua
     util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
     util.blend / util.lighten / util.darken / util.luminance
 
+启动页 logo（盘龙） ~
+    local logo = require("loong.logo")
+    logo.header()          -- 纯多行字符串
+    logo.snacks()          -- snacks.dashboard header
+    用作 snacks / dashboard / alpha 的 header；颜色由 SnacksDashboardHeader
+    （默认金）负责。 >lua
+    local logo = require("loong.logo")
+    opts = { dashboard = { preset = { header = logo.snacks() } } }
+    <
+
 健康检查 ~
     :checkhealth loong    检查版本、colors_name、当前变体、terminal 配色，
                           并断言正文/注释/关键字/字符串/类型/错误的对比度。

@@ -237,6 +237,22 @@ opts = {
 }
 ```
 
+## 启动页 logo
+
+loong 内置盘龙 ASCII 作为默认 logo：
+
+```lua
+require("loong.logo").header()   -- 纯多行字符串
+require("loong.logo").snacks()   -- snacks.dashboard header
+```
+
+拿它当 snacks / dashboard / alpha 的 `header`；header 颜色由主题的
+`SnacksDashboardHeader`（默认金）负责：
+
+```lua
+opts = { dashboard = { preset = { header = require("loong.logo").snacks() } } }
+```
+
 ## 许可
 
 [MIT](./LICENSE) © pyman666

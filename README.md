@@ -248,6 +248,22 @@ opts = {
 }
 ```
 
+## Dashboard logo
+
+loong ships its coiled-dragon (盘龙) ASCII as the default logo:
+
+```lua
+require("loong.logo").header()   -- plain multi-line string
+require("loong.logo").snacks()   -- snacks.dashboard header
+```
+
+Use it as the `header` in snacks / dashboard / alpha; the header colour is the
+theme's `SnacksDashboardHeader` (gold by default):
+
+```lua
+opts = { dashboard = { preset = { header = require("loong.logo").snacks() } } }
+```
+
 ## License
 
 [MIT](./LICENSE) © pyman666

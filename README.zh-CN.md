@@ -56,11 +56,13 @@ lazy.nvim：
   priority = 1000,
   lazy = false,
   config = function()
-    require("loong").setup({})
-    vim.cmd.colorscheme("loong")
+    require("loong").setup({}) -- 自动把配色应用成 loong，不用再 vim.cmd.colorscheme
   end,
 }
 ```
+
+`setup()` 会自己应用配色，所以不用再写 `vim.cmd.colorscheme("loong")`。
+要加载某个变体，在 `setup` 里传，或用 `:colorscheme loong-blade` / `loong-paper`。
 
 LazyVim：把上面的 spec 放进 `lua/plugins/`，并在 `lua/config/lazy.lua` 里把
 `opts = { colorscheme = "loong" }` 指过来即可。
@@ -242,7 +244,7 @@ require("loong.logo").header()   -- 纯多行字符串
 require("loong.logo").snacks()   -- snacks.dashboard header
 ```
 
-header 颜色由主题的 `SnacksDashboardHeader`（默认金）负责。
+header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛红）负责。
 
 ## 许可
 

@@ -8,10 +8,16 @@ local config = require("loong.config")
 -- `:Loong` 的运行时开关靠它保持变体，不会一按开关就弹回默认。
 local active_variant = nil
 
---- 保存配置。可在 `:colorscheme loong` 之前调用。
+--- 保存配置，并自动把配色应用成 loong（含变体）。
+--- 这样用户不用自己写 `vim.cmd.colorscheme("loong")`；`require("loong").setup({})`
+--- 一调用，loong 就是当前配色。可在 `:colorscheme loong` 之前调用。
 ---@param opts? table
 function M.setup(opts)
-  return config.setup(opts)
+  local result = config.setup(opts)
+  local variant = config.get().variant or "default"
+  local name = variant == "default" and "loong" or ("loong-" .. variant)
+  vim.cmd.colorscheme(name)
+  return result
 end
 
 --- 当前显示的变体名（`load` 之后才有值）。

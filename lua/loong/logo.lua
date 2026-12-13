@@ -48,7 +48,8 @@ function M.snacks()
 end
 
 --- 把盘龙设为 snacks dashboard 的默认 header（loong 默认开启）。
---- 仅当已装 snacks 且用户没显式设 header 时生效；用户自己配过的 header 不动。
+--- 仅当「没有 header」或「还是 LazyVim 的默认方块字 LAZYVIM logo」时替换；
+--- 用户自己配过的 header（非方块字）不动。
 --- 在 `require("loong").load()` 里自动调用。
 function M.apply_default()
   local ok, snacks = pcall(require, "snacks")
@@ -56,9 +57,14 @@ function M.apply_default()
     return
   end
   local preset = snacks.config.dashboard and snacks.config.dashboard.preset
-  if preset == nil then
+  if not preset then
     snacks.config.dashboard = { preset = { header = M.snacks() } }
-  elseif preset.header == nil then
+    return
+  end
+  local h = preset.header
+  -- LazyVim 默认 logo 是 ██╗ 方块字；loong 的盘龙是 +/= 字符，不会误判。
+  local is_lazyvim_default = type(h) == "string" and h:find("█") ~= nil
+  if h == nil or is_lazyvim_default then
     preset.header = M.snacks()
   end
 end

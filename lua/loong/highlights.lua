@@ -391,7 +391,7 @@ function M.apply(opts, palette)
   ---------------------------------------------------------------
   local plugins = {
     -- snacks dashboard
-    SnacksDashboardHeader = { fg = p.gold, bold = true },
+    SnacksDashboardHeader = { fg = p.red_bright, bold = true },
     SnacksDashboardIcon = { fg = p.purple },
     SnacksDashboardKey = { fg = p.gold, bold = true },
     SnacksDashboardDesc = { fg = p.fg },

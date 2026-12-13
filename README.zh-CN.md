@@ -203,15 +203,21 @@ nvim --headless --clean --cmd "set rtp+=." \
 
 ## lualine
 
-主题文件已内置，lualine 里直接：
+主题文件已内置。用 `loong.lualine.setup` 代替 `require("lualine").setup`——
+印章式 mode 段（朱底单字 `常/挿/视/择/令/替`）**默认开启**：
 
 ```lua
-opts = { options = { theme = "loong" } }
+require("loong.lualine").setup({
+  options = { theme = "loong" },
+})
 ```
 
 `loong-paper` 有独立的 `loong-paper` 主题文件，`loong` 会自动跟随当前变体。
 
-可选：印章式 mode 段（朱底单字）：
+想要回经典的 `NORMAL`/`INSERT` 文字，传 `sections.lualine_a = { "mode" }`。
+优先用这个包装而不是直接 `require("lualine").setup`，默认印章才保持开启。
+
+自己配 lualine 的话，也可以只开印章：
 
 ```lua
 opts = {

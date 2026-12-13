@@ -184,12 +184,17 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 ==============================================================================
 8. lualine                                              *loong-lualine*
 
-主题文件内置，lualine 里直接： >lua
-    opts = { options = { theme = "loong" } }
+主题文件内置。用 loong.lualine.setup 代替 require("lualine").setup，
+印章式 mode 段（朱底单字 常/挿/视/择/令/替）默认开启： >lua
+    require("loong.lualine").setup({
+      options = { theme = "loong" },
+    })
 <
 loong-paper 有独立的 loong-paper 主题；theme = "loong" 会自动跟随当前变体。
+想要回经典 NORMAL/INSERT 文字，传 sections.lualine_a = { "mode" }；优先用这个
+包装而不是直接 require("lualine").setup，默认印章才保持开启。
 
-可选的印章式 mode 段（朱底单字）： >lua
+自己配 lualine 也可以只开印章： >lua
     opts = {
       options = { theme = "loong" },
       sections = {

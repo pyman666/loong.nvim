@@ -62,13 +62,30 @@ local SEAL = {
   t = "择", -- terminal
 }
 
---- lualine 组件：印章式 mode 段。用法 `lualine_x = { require("loong.lualine").mode_seal() }`。
+--- lualine 组件：印章式 mode 段。用法 `lualine_a = { require("loong.lualine").mode_seal() }`。
 ---@return function
 function M.mode_seal()
   return function()
     local mode = vim.api.nvim_get_mode().mode
     return " " .. (SEAL[mode] or mode) .. " "
   end
+end
+
+--- 给 lualine 用的 setup 包装：印章默认开启。
+--- 直接拿它替换 `require("lualine").setup(opts)`；显式传了 `sections.lualine_a`
+--- （且第一项不是 "mode"）就尊重你的配置，不强行覆盖。
+---@param opts? table
+function M.setup(opts)
+  opts = opts or {}
+  opts.sections = opts.sections or {}
+  local a = opts.sections.lualine_a
+  if a == nil then
+    a = { M.mode_seal() }
+  elseif #a == 1 and a[1] == "mode" then
+    a[1] = M.mode_seal()
+  end
+  opts.sections.lualine_a = a
+  require("lualine").setup(opts)
 end
 
 return M

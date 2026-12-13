@@ -211,16 +211,24 @@ into `setup()` to persist.
 
 ## lualine
 
-The theme file is bundled; use it directly in lualine:
+The theme file is bundled. Use `loong.lualine.setup` instead of
+`require("lualine").setup` — the seal-style mode block (a cinnabar square with a
+single character `常/挿/视/择/令/替`) is then **on by default**:
 
 ```lua
-opts = { options = { theme = "loong" } }
+require("loong.lualine").setup({
+  options = { theme = "loong" },
+})
 ```
 
 `loong-paper` gets its own `loong-paper` theme file and `loong` follows the active
 variant automatically.
 
-Optional seal-style mode segment (a cinnabar square with a single character):
+To keep the classic `NORMAL`/`INSERT` text instead of the seal, pass
+`sections.lualine_a = { "mode" }`. Prefer this wrapper over calling
+`require("lualine").setup` directly so the default seal stays on.
+
+If you configure lualine yourself, you can still enable just the seal:
 
 ```lua
 opts = {

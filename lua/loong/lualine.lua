@@ -71,11 +71,12 @@ function M.mode_seal()
   end
 end
 
---- 给 lualine 用的 setup 包装：印章默认开启。
---- 直接拿它替换 `require("lualine").setup(opts)`；显式传了 `sections.lualine_a`
---- （且第一项不是 "mode"）就尊重你的配置，不强行覆盖。
+--- 给 lualine 的 opts 打上默认印章（纯函数，不调用 setup）。
+--- 用于 lazy.nvim 的 `opts = function(_, opts) ... end`：直接 return 它即可。
+--- 显式传了 sections.lualine_a（且第一项不是 "mode"）就尊重你的配置，不强行覆盖。
 ---@param opts? table
-function M.setup(opts)
+---@return table
+function M.with_seal(opts)
   opts = opts or {}
   opts.sections = opts.sections or {}
   local a = opts.sections.lualine_a
@@ -85,7 +86,14 @@ function M.setup(opts)
     a[1] = M.mode_seal()
   end
   opts.sections.lualine_a = a
-  require("lualine").setup(opts)
+  return opts
+end
+
+--- 给 lualine 用的 setup 包装：印章默认开启。
+--- 直接拿它替换 `require("lualine").setup(opts)` 即可。
+---@param opts? table
+function M.setup(opts)
+  require("lualine").setup(M.with_seal(opts))
 end
 
 return M

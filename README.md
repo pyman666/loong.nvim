@@ -228,6 +228,15 @@ To keep the classic `NORMAL`/`INSERT` text instead of the seal, pass
 `sections.lualine_a = { "mode" }`. Prefer this wrapper over calling
 `require("lualine").setup` directly so the default seal stays on.
 
+In a lazy.nvim spec, don't call `setup` from `opts` (that would double-init);
+return the merged opts instead:
+
+```lua
+opts = function(_, opts)
+  return require("loong.lualine").with_seal(opts)
+end
+```
+
 If you configure lualine yourself, you can still enable just the seal:
 
 ```lua

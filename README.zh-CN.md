@@ -217,6 +217,15 @@ require("loong.lualine").setup({
 想要回经典的 `NORMAL`/`INSERT` 文字，传 `sections.lualine_a = { "mode" }`。
 优先用这个包装而不是直接 `require("lualine").setup`，默认印章才保持开启。
 
+lazy.nvim 的 spec 里别在 `opts` 里调 `setup`（会初始化两次），直接返回合并后的
+opts 即可：
+
+```lua
+opts = function(_, opts)
+  return require("loong.lualine").with_seal(opts)
+end
+```
+
 自己配 lualine 的话，也可以只开印章：
 
 ```lua

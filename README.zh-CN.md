@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Windows-%E2%9C%93-0078D4?logo=windows&logoColor=white" alt="Windows" />
   <img src="https://img.shields.io/badge/macOS-%E2%9C%93-000000?logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/Linux-%E2%9C%93-FCC624?logo=linux&logoColor=black" alt="Linux" />
+  <img src="https://img.shields.io/badge/License-MIT-B91C1C?logo=opensourceinitiative&logoColor=white" alt="License: MIT" />
 </div>
 
 黑底 + 中国古典红的 Neovim 主题。**红是点睛，不是底色**：正文暖白（缟），
@@ -151,3 +152,6 @@ vim.cmd.colorscheme("loong-blade")  -- 高对比
 opts = { options = { theme = "loong" } }
 ```
 
+## 许可
+
+[MIT](./LICENSE) © pyman666

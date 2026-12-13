@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Windows-%E2%9C%93-0078D4?logo=windows&logoColor=white" alt="Windows" />
   <img src="https://img.shields.io/badge/macOS-%E2%9C%93-000000?logo=apple&logoColor=white" alt="macOS" />
   <img src="https://img.shields.io/badge/Linux-%E2%9C%93-FCC624?logo=linux&logoColor=black" alt="Linux" />
+  <img src="https://img.shields.io/badge/License-MIT-B91C1C?logo=opensourceinitiative&logoColor=white" alt="License: MIT" />
 </div>
 
 A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the saturated vermilion (银朱) is reserved for the cursor and the focused pane's rounded frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with red lighting up only where you focus.
@@ -155,3 +156,7 @@ The theme file is bundled; use it directly in lualine:
 ```lua
 opts = { options = { theme = "loong" } }
 ```
+
+## License
+
+[MIT](./LICENSE) © pyman666

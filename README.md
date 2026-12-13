@@ -1,10 +1,39 @@
 # loong.nvim
 
+<div align="center">
+  <img src="https://pbs.twimg.com/media/HZYoapSacAAmjYq?format=png&name=large" alt="loong 效果图（一）" width="800" />
+  <br /><br />
+  <img src="https://pbs.twimg.com/media/HZYobMbakAE4LKb?format=png&name=large" alt="loong 效果图（二）" width="800" />
+</div>
+
+<div align="center">
+  <img src="https://img.shields.io/badge/Neovim-0.12%2B-57A143?logo=neovim&logoColor=white" alt="Neovim" />
+  <img src="https://img.shields.io/badge/Lua-%E2%9C%93-2C2D72?logo=lua&logoColor=white" alt="Lua" />
+  <img src="https://img.shields.io/badge/Windows-%E2%9C%93-0078D4?logo=windows&logoColor=white" alt="Windows" />
+  <img src="https://img.shields.io/badge/macOS-%E2%9C%93-000000?logo=apple&logoColor=white" alt="macOS" />
+  <img src="https://img.shields.io/badge/Linux-%E2%9C%93-FCC624?logo=linux&logoColor=black" alt="Linux" />
+</div>
+
 黑底 + 中国古典红的 Neovim 主题。**红是点睛，不是底色**：正文暖白（缟），
 高饱和的银朱只留给光标和聚焦 pane 的圆角框，结构边框用低饱和的暗胭脂安静退后，
 关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，红只在你聚焦的地方亮一下。
 
-设计说明与完整色板见 [plan.md](./plan.md)。
+## 色板
+
+| 角色 | 中文名 | HEX |
+|---|---|---|
+| 主背景 | 墨 | `#0B0B0D` |
+| 结构边框 | 暗胭脂 | `#5E272C` |
+| 点睛（光标/活动框） | 银朱 | `#F43E06` |
+| 错误 | 夕阳红 | `#DE2A18` |
+| 关键字 | 绛紫 | `#B06A80` |
+| 数字/警告 | 琥珀黄 | `#FEBA07` |
+| 函数/标题 | 缃色 | `#F0C239` |
+| 类型 | 群青 | `#4C8DAE` |
+| 字符串 | 竹青 | `#789262` |
+| 注释 | 苍 | `#75878A` |
+| 正文 | 缟 | `#EDE6DA` |
+
 
 ## 要求
 
@@ -119,20 +148,4 @@ vim.cmd.colorscheme("loong-blade")  -- 高对比
 ```lua
 opts = { options = { theme = "loong" } }
 ```
-
-## 色板
-
-| 角色 | 中文名 | HEX |
-|---|---|---|
-| 主背景 | 墨 | `#0B0B0D` |
-| 结构边框 | 暗胭脂 | `#5E272C` |
-| 点睛（光标/活动框） | 银朱 | `#F43E06` |
-| 错误 | 夕阳红 | `#DE2A18` |
-| 关键字 | 绛紫 | `#B06A80` |
-| 数字/警告 | 琥珀黄 | `#FEBA07` |
-| 函数/标题 | 缃色 | `#F0C239` |
-| 类型 | 群青 | `#4C8DAE` |
-| 字符串 | 竹青 | `#789262` |
-| 注释 | 苍 | `#75878A` |
-| 正文 | 缟 | `#EDE6DA` |
 

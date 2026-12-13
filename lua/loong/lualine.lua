@@ -48,4 +48,27 @@ function M.build(p)
   }
 end
 
+-- 印章：把 mode 段做成一方朱印（红底 + 素字）。单字取「常/挿/视/择/令/替」。
+-- 这些是状态栏字符串（lualine 会按显示宽度排版），不是 fillchars 那种 1 格槽位，
+-- 全角字可以放；但换字形仍要实机看一遍有没有错位。
+local SEAL = {
+  n = "常", -- normal
+  i = "挿", -- insert
+  v = "视", -- visual
+  V = "视", -- visual line
+  ["\22"] = "视", -- visual block（Ctrl-V）
+  c = "令", -- command
+  R = "替", -- replace
+  t = "择", -- terminal
+}
+
+--- lualine 组件：印章式 mode 段。用法 `lualine_x = { require("loong.lualine").mode_seal() }`。
+---@return function
+function M.mode_seal()
+  return function()
+    local mode = vim.api.nvim_get_mode().mode
+    return " " .. (SEAL[mode] or mode) .. " "
+  end
+end
+
 return M

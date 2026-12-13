@@ -4,7 +4,8 @@ local M = {}
 local cfg = require("loong.config")
 
 local function reload()
-  require("loong").load()
+  -- 带上当前显示的变体；否则 `:colorscheme loong-paper` 后一按开关就弹回默认。
+  require("loong").load({ variant = require("loong").active() })
 end
 
 local BORDER_VALUES = { "lattice", "gap", "none" }
@@ -97,7 +98,7 @@ local handlers = {
       return
     end
     cfg.set("variant", arg)
-    reload()
+    require("loong").load({ variant = arg })
     vim.notify("loong: variant = " .. arg, vim.log.levels.INFO)
   end,
 

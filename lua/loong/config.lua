@@ -7,12 +7,15 @@ M.defaults = {
   winborder = "rounded", -- 浮窗边框：none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
+  -- 语法样式表：{ comments, keywords, functions, variables } 各自 { italic, bold }
+  -- 显式字段优先于上面的 italic_comments / bold_keywords。
+  styles = {},
   terminal_colors = true,
   dim_inactive = true, -- 非活动窗口背景压暗
   active_border = true, -- 活动 pane 边框用更亮的银朱（winhighlight 实现）
   pane_frame = true, -- 沿聚焦 pane 画圆角框（原生浮窗实现）
   pane_frame_edges = "screen", -- "screen"（贴屏幕边也画，默认，保证框可见）| "shared"（只画窗间分隔线）
-  variant = "default", -- "default" | "blade"
+  variant = "default", -- "default" | "blade" | "paper"
 }
 
 local config = vim.deepcopy(M.defaults)

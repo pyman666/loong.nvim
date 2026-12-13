@@ -74,12 +74,20 @@ require("loong").setup({
   winborder = "rounded",      -- 浮窗边框：none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
+  styles = {                  -- 分组样式表，优先级高于上面两个旧开关
+    comments  = { italic = true },
+    keywords  = {},
+    functions = {},
+    variables = {},
+  },
   terminal_colors = true,     -- 写入 terminal_color_0..15
   dim_inactive = true,        -- 非活动窗口背景压暗
   active_border = true,       -- 活动 pane 分隔线用更亮的银朱
   pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
   pane_frame_edges = "screen", -- "screen" 贴屏幕边也画（默认，框完整）| "shared" 只画窗间分隔线
-  variant = "default",        -- "default" | "blade"
+  variant = "default",        -- "default" | "blade" | "paper"
+  on_colors = function(c) end,        -- 在高亮生成前改生效色板
+  on_highlights = function(hl, c) end, -- 改/覆盖高亮组
 })
 ```
 
@@ -118,9 +126,58 @@ require("loong").setup({
 `loong`（默认）之外还有一个高对比变体 `loong-blade`：更黑的底、更亮的正文与红、
 注释提亮到 ≥ 4.5:1，非活动 pane 不压暗、关键字加粗。
 
+还有一个浅色变体 `loong-paper`（宣纸）：暖白纸底、墨色正文、朱砂点缀压暗，保证所有
+文字色对纸底 ≥ 4.5:1。适合白天/投屏用；会自动把 `background` 切到 `light`。
+
 ```lua
-vim.cmd.colorscheme("loong")        -- 默认
-vim.cmd.colorscheme("loong-blade")  -- 高对比
+vim.cmd.colorscheme("loong")        -- 默认（深色）
+vim.cmd.colorscheme("loong-blade")  -- 高对比（深色）
+vim.cmd.colorscheme("loong-paper")  -- 浅色（宣纸）
+```
+
+`:Loong transparent` 之类的开关会保持你当前正在看的变体。
+
+## 定制
+
+色板公开，并提供两个钩子，不用 fork：
+
+```lua
+require("loong").setup({
+  on_colors = function(c)
+    c.bg = "#0A0A0C"          -- 改生效色板（随变体）
+  end,
+  on_highlights = function(hl, c)
+    hl.Comment = { fg = c.muted, italic = false }
+    hl.MyPluginGroup = { fg = c.gold }
+  end,
+})
+```
+
+运行时读取当前色板：
+
+```lua
+local colors = require("loong.colors")
+colors.red                -- 默认色板里的值
+colors.get().bg           -- 当前变体的值
+colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
+```
+
+`loong.util` 还提供 `blend` / `lighten` / `darken` / `luminance`。
+
+`:checkhealth loong` 会检查加载、当前变体、terminal 配色和正文对比度。
+
+## 终端 / 编辑器配套
+
+`extras/` 提供从色板直接生成的配套配色（不手抄 hex），覆盖 default / blade / paper：
+
+- `extras/windows-terminal/*.json` — Windows Terminal 配色方案
+- `extras/wezterm/*.toml` — WezTerm 的 `[colors]`
+
+改色板后重新生成：
+
+```sh
+nvim --headless --clean --cmd "set rtp+=." \
+  -c "luafile scripts/gen-extras.lua" -c qa
 ```
 
 ## `:Loong` 命令
@@ -130,7 +187,7 @@ vim.cmd.colorscheme("loong-blade")  -- 高对比
 ```
 :Loong border lattice|gap|none   边框样式
 :Loong winborder rounded|...     浮窗边框
-:Loong variant default|blade     切换变体
+:Loong variant default|blade|paper 切换变体
 :Loong transparent               翻转透明背景
 :Loong dim_inactive              翻转非活动压暗
 :Loong active_border             翻转活动分隔线高亮
@@ -150,6 +207,19 @@ vim.cmd.colorscheme("loong-blade")  -- 高对比
 
 ```lua
 opts = { options = { theme = "loong" } }
+```
+
+`loong-paper` 有独立的 `loong-paper` 主题文件，`loong` 会自动跟随当前变体。
+
+可选：印章式 mode 段（朱底单字）：
+
+```lua
+opts = {
+  options = { theme = "loong" },
+  sections = {
+    lualine_a = { require("loong.lualine").mode_seal() },
+  },
+}
 ```
 
 ## 许可

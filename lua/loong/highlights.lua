@@ -20,16 +20,32 @@ function M.apply(opts, palette)
   local bg = opts.transparent and "NONE" or p.bg
   local nc_bg = opts.dim_inactive and p.gutter or bg
 
+  -- styles{} 优先级高于旧的 italic_comments / bold_keywords；
+  -- 旧键保留兼容，只有新表里显式给了同名字段才覆盖。
+  local styles = opts.styles or {}
+  local function style(group, name, default)
+    local s = styles[group]
+    if s and s[name] ~= nil then
+      return s[name]
+    end
+    return default
+  end
+
   local comment = { fg = p.muted }
-  if opts.italic_comments ~= false then
+  if style("comments", "italic", opts.italic_comments ~= false) then
     comment.italic = true
   end
 
   -- 关键字用绛紫，把红让给 Error / 点睛
   local keyword = { fg = p.purple }
-  if opts.bold_keywords then
+  if style("keywords", "bold", opts.bold_keywords == true) then
     keyword.bold = true
   end
+
+  local function_style = style("functions", "bold", false)
+  local function_italic = style("functions", "italic", false)
+  local variable_style = style("variables", "bold", false)
+  local variable_italic = style("variables", "italic", false)
 
   ---------------------------------------------------------------
   -- 基础 UI
@@ -45,6 +61,7 @@ function M.apply(opts, palette)
     -- 银朱点睛处 #1：光标
     Cursor = { fg = p.bg, bg = p.red_bright },
     lCursor = { link = "Cursor" },
+    CursorIM = { link = "Cursor" },
     TermCursor = { link = "Cursor" },
     TermCursorNC = { fg = p.bg, bg = p.muted },
 
@@ -64,6 +81,8 @@ function M.apply(opts, palette)
 
     StatusLine = { fg = p.fg, bg = p.surface },
     StatusLineNC = { fg = p.muted, bg = p.bg_alt },
+    StatusLineTerm = { link = "StatusLine" },
+    StatusLineTermNC = { link = "StatusLineNC" },
     WinBar = { fg = p.muted, bg = p.bg_alt },
     WinBarNC = { fg = p.muted2, bg = p.bg_alt },
     TabLine = { fg = p.muted, bg = p.bg_alt },
@@ -71,6 +90,9 @@ function M.apply(opts, palette)
     TabLineSel = { fg = p.gold, bg = p.surface, bold = true },
 
     Pmenu = { fg = p.fg, bg = p.surface },
+    PmenuShadow = { bg = p.gutter },
+    FloatShadow = { bg = p.gutter },
+    NormalSB = { bg = p.bg_alt },
     PmenuSel = { fg = p.fg, bg = p.dousha, bold = true },
     PmenuSbar = { bg = p.bg_alt },
     PmenuThumb = { bg = p.border },
@@ -86,7 +108,9 @@ function M.apply(opts, palette)
     Search = { fg = p.bg, bg = p.amber },
     IncSearch = { fg = p.bg, bg = p.ochre },
     CurSearch = { fg = p.bg, bg = p.amber, bold = true },
+    Substitute = { fg = p.bg, bg = p.red, bold = true },
     MatchParen = { fg = p.gold, bg = p.dousha, bold = true },
+    SnippetTabstop = { link = "Search" },
 
     NonText = { fg = p.muted2 },
     EndOfBuffer = { fg = p.bg },
@@ -136,8 +160,8 @@ function M.apply(opts, palette)
     Number = { fg = p.amber },
     Boolean = { fg = p.amber },
     Float = { fg = p.amber },
-    Identifier = { fg = p.fg },
-    Function = { fg = p.gold },
+    Identifier = { fg = p.fg, bold = variable_style or nil, italic = variable_italic or nil },
+    Function = { fg = p.gold, bold = function_style or nil, italic = function_italic or nil },
     Statement = { fg = p.purple },
     Conditional = { fg = p.purple },
     Repeat = { fg = p.purple },
@@ -203,6 +227,14 @@ function M.apply(opts, palette)
     LspInlayHint = { fg = p.muted, bg = p.bg_alt, italic = true },
     LspCodeLens = { fg = p.muted },
     LspCodeLensSeparator = { fg = p.muted2 },
+    DiagnosticUnnecessary = { link = "Comment" },
+    DiagnosticDeprecated = { strikethrough = true, sp = p.amber },
+    HealthError = { link = "DiagnosticError" },
+    HealthWarning = { link = "DiagnosticWarn" },
+    HealthInfo = { link = "DiagnosticInfo" },
+    HealthSuccess = { link = "DiagnosticOk" },
+    debugPC = { bg = p.diff_text },
+    debugBreakpoint = { fg = p.red, bold = true },
   }
 
   ---------------------------------------------------------------
@@ -305,13 +337,14 @@ function M.apply(opts, palette)
     ["@markup.italic"] = "Italic",
     ["@markup.strikethrough"] = { strikethrough = true },
     ["@markup.underline"] = { underline = true },
+    -- 六色标题梯度：h1 胭脂(朱批) → h2 缃 → h3 竹青 → h4 群青 → h5 绛紫 → h6 苍
     ["@markup.heading"] = { fg = p.gold, bold = true },
-    ["@markup.heading.1"] = { fg = p.gold, bold = true },
-    ["@markup.heading.2"] = { fg = p.gold_soft, bold = true },
-    ["@markup.heading.3"] = { fg = p.amber, bold = true },
+    ["@markup.heading.1"] = { fg = p.red_deep, bold = true },
+    ["@markup.heading.2"] = { fg = p.gold, bold = true },
+    ["@markup.heading.3"] = { fg = p.green, bold = true },
     ["@markup.heading.4"] = { fg = p.blue, bold = true },
-    ["@markup.heading.5"] = { fg = p.cyan, bold = true },
-    ["@markup.heading.6"] = { fg = p.purple, bold = true },
+    ["@markup.heading.5"] = { fg = p.purple, bold = true },
+    ["@markup.heading.6"] = { fg = p.muted, bold = true },
     ["@markup.quote"] = { fg = p.muted, italic = true },
     ["@markup.math"] = { fg = p.gold_soft },
     ["@markup.link"] = { fg = p.blue, underline = true },
@@ -491,9 +524,9 @@ function M.apply(opts, palette)
     TroubleIconInterface = { fg = p.blue },
     TroubleIconEnum = { fg = p.blue },
 
-    -- ibl (indent-blankline)
-    IblIndent = { fg = p.muted2 },
-    IblScope = { fg = p.border },
+    -- ibl (indent-blankline)：indent 暗胭脂、scope 青（五色里的「青」）
+    IblIndent = { fg = p.border_dim },
+    IblScope = { fg = p.cyan },
     IblWhitespace = { fg = p.muted2 },
 
     -- noice
@@ -595,13 +628,196 @@ function M.apply(opts, palette)
     SnacksExplorerGitRenamed = { fg = p.purple },
     SnacksExplorerDiagnosticError = { fg = p.red },
     SnacksExplorerDiagnosticWarn = { fg = p.amber },
+
+    -- telescope / fzf-lua
+    TelescopeNormal = { fg = p.fg, bg = p.bg },
+    TelescopeBorder = { fg = p.border, bg = p.bg },
+    TelescopeTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
+    TelescopePromptNormal = { fg = p.fg, bg = p.bg_alt },
+    TelescopePromptBorder = { fg = p.border, bg = p.bg_alt },
+    TelescopePromptPrefix = { fg = p.gold, bg = p.bg_alt },
+    TelescopePromptTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
+    TelescopeResultsNormal = { fg = p.fg, bg = p.bg },
+    TelescopeResultsBorder = { fg = p.border, bg = p.bg },
+    TelescopeResultsTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
+    TelescopePreviewNormal = { fg = p.fg, bg = p.bg },
+    TelescopePreviewBorder = { fg = p.border, bg = p.bg },
+    TelescopePreviewTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
+    TelescopeSelection = { fg = p.fg, bg = p.dousha, bold = true },
+    TelescopeSelectionCaret = { fg = p.gold, bg = p.dousha },
+    TelescopeMatching = { fg = p.gold_soft, bold = true },
+    TelescopeMultiSelection = { fg = p.gold },
+    TelescopeMultiIcon = { fg = p.blue },
+
+    FzfLuaNormal = { fg = p.fg, bg = p.bg },
+    FzfLuaBorder = { fg = p.border, bg = p.bg },
+    FzfLuaTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
+    FzfLuaCursor = { fg = p.gold, bold = true },
+    FzfLuaCursorLine = { bg = p.dousha },
+    FzfLuaCursorLineNr = { fg = p.gold, bg = p.dousha },
+    FzfLuaSearch = { fg = p.bg, bg = p.amber },
+    FzfLuaHeaderBind = { fg = p.gold },
+    FzfLuaHeaderText = { fg = p.muted },
+    FzfLuaPathColNr = { fg = p.muted },
+    FzfLuaFilesFileName = { fg = p.fg },
+    FzfLuaBufName = { fg = p.fg },
+    FzfLuaBufNr = { fg = p.amber },
+    FzfLuaPreviewNormal = { fg = p.fg, bg = p.bg_alt },
+    FzfLuaPreviewBorder = { fg = p.border, bg = p.bg_alt },
+    FzfLuaScrollBorderEmpty = { fg = p.border },
+    FzfLuaScrollBorderFull = { fg = p.gold },
+
+    -- neo-tree / nvim-tree
+    NeoTreeNormal = { fg = p.fg, bg = p.bg },
+    NeoTreeNormalNC = { fg = p.muted, bg = p.gutter },
+    NeoTreeFloatBorder = { fg = p.border, bg = p.bg },
+    NeoTreeFloatTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
+    NeoTreeDirectoryName = { fg = p.blue, bold = true },
+    NeoTreeDirectoryIcon = { fg = p.gold },
+    NeoTreeFileName = { fg = p.fg },
+    NeoTreeFileIcon = { fg = p.gold },
+    NeoTreeFileNameOpened = { fg = p.gold },
+    NeoTreeIndentMarker = { fg = p.muted2 },
+    NeoTreeRootName = { fg = p.gold, bold = true },
+    NeoTreeGitAdded = { fg = p.green },
+    NeoTreeGitModified = { fg = p.amber },
+    NeoTreeGitDeleted = { fg = p.red },
+    NeoTreeGitUntracked = { fg = p.cyan },
+    NeoTreeSuccess = { fg = p.green },
+    NeoTreeWarning = { fg = p.amber },
+    NeoTreeError = { fg = p.red },
+    NeoTreeInfo = { fg = p.info },
+    NeoTreeCursorLine = { bg = p.dousha },
+
+    NvimTreeNormal = { fg = p.fg, bg = p.bg },
+    NvimTreeNormalNC = { fg = p.muted, bg = p.gutter },
+    NvimTreeRootFolder = { fg = p.gold, bold = true },
+    NvimTreeFolderName = { fg = p.blue },
+    NvimTreeFolderIcon = { fg = p.gold },
+    NvimTreeOpenedFolderName = { fg = p.blue, bold = true },
+    NvimTreeEmptyFolderName = { fg = p.muted },
+    NvimTreeFileName = { fg = p.fg },
+    NvimTreeExecFile = { fg = p.green_bright, bold = true },
+    NvimTreeSpecialFile = { fg = p.gold },
+    NvimTreeSymlink = { fg = p.cyan, italic = true },
+    NvimTreeIndentMarker = { fg = p.muted2 },
+    NvimTreeGitDirty = { fg = p.amber },
+    NvimTreeGitStaged = { fg = p.green },
+    NvimTreeGitDeleted = { fg = p.red },
+    NvimTreeGitMerged = { fg = p.purple },
+    NvimTreeGitNew = { fg = p.cyan },
+    NvimTreeCursorLine = { bg = p.dousha },
+
+    -- nvim-cmp（仍有人用；blink 已覆盖）
+    CmpItemMenu = { fg = p.muted },
+    CmpItemKind = { fg = p.gold },
+    CmpItemAbbr = { fg = p.fg },
+    CmpItemAbbrMatch = { fg = p.gold_soft, bold = true },
+    CmpItemAbbrMatchFuzzy = { fg = p.gold_soft },
+    CmpItemKindDefault = { fg = p.gold_soft },
+    CmpItemKindClass = { fg = p.blue },
+    CmpItemKindFunction = { fg = p.gold },
+    CmpItemKindKeyword = { fg = p.purple },
+    CmpItemKindVariable = { fg = p.fg },
+    CmpItemKindField = { fg = p.fg },
+    CmpItemKindProperty = { fg = p.fg },
+    CmpItemKindMethod = { fg = p.gold },
+    CmpItemKindModule = { fg = p.blue },
+    CmpItemKindSnippet = { fg = p.cyan },
+    CmpItemKindEnum = { fg = p.blue },
+    CmpItemKindConstant = { fg = p.amber },
+    CmpItemKindInterface = { fg = p.blue },
+    CmpItemKindReference = { fg = p.fg_cool },
+    CmpItemKindValue = { fg = p.amber },
+    CmpItemKindText = { fg = p.fg },
+    CmpItemKindColor = { fg = p.rose },
+    CmpItemKindFile = { fg = p.blue },
+    CmpItemKindFolder = { fg = p.blue },
+    CmpItemKindOperator = { fg = p.rose },
+    CmpItemKindEvent = { fg = p.purple },
+    CmpItemKindType = { fg = p.blue },
+    CmpItemKindParameter = { fg = p.fg },
+    CmpItemKindStruct = { fg = p.blue },
+
+    -- treesitter-context / render-markdown
+    TreesitterContext = { fg = p.fg, bg = p.bg_alt },
+    TreesitterContextLineNumber = { fg = p.muted2, bg = p.bg_alt },
+    TreesitterContextBottom = { underline = true, sp = p.border },
+    RenderMarkdownH1 = { fg = p.red_deep, bold = true },
+    RenderMarkdownH2 = { fg = p.gold, bold = true },
+    RenderMarkdownH3 = { fg = p.green, bold = true },
+    RenderMarkdownH4 = { fg = p.blue, bold = true },
+    RenderMarkdownH5 = { fg = p.purple, bold = true },
+    RenderMarkdownH6 = { fg = p.muted, bold = true },
+    RenderMarkdownCode = { fg = p.fg, bg = p.surface },
+    RenderMarkdownCodeInline = { fg = p.gold_soft },
+    RenderMarkdownBold = { fg = p.gold_soft, bold = true },
+    RenderMarkdownItalic = { italic = true },
+    RenderMarkdownLink = { fg = p.blue, underline = true },
+    RenderMarkdownUrl = { fg = p.blue_deep },
+    RenderMarkdownBullet = { fg = p.gold },
+    RenderMarkdownQuote = { fg = p.muted, italic = true },
+    RenderMarkdownTableHead = { fg = p.gold, bold = true },
+    RenderMarkdownTableRow = { fg = p.fg },
+    RenderMarkdownDash = { fg = p.border },
+    RenderMarkdownHeader = { fg = p.muted },
+    RenderMarkdownMath = { fg = p.gold_soft },
+    RenderMarkdownChecked = { fg = p.green_bright },
+    RenderMarkdownUnchecked = { fg = p.muted },
+    RenderMarkdownTodo = { fg = p.amber },
+
+    -- todo-comments：朱批
+    TodoBgTODO = { fg = p.bg, bg = p.red_bright, bold = true },
+    TodoFgTODO = { fg = p.red_bright },
+    TodoSignTODO = { fg = p.red_bright },
+    TodoBgFIX = { fg = p.bg, bg = p.red, bold = true },
+    TodoFgFIX = { fg = p.red },
+    TodoSignFIX = { fg = p.red },
+    TodoBgHACK = { fg = p.bg, bg = p.purple, bold = true },
+    TodoFgHACK = { fg = p.purple },
+    TodoSignHACK = { fg = p.purple },
+    TodoBgNOTE = { fg = p.bg, bg = p.info, bold = true },
+    TodoFgNOTE = { fg = p.info },
+    TodoSignNOTE = { fg = p.info },
+    TodoBgWARN = { fg = p.bg, bg = p.amber, bold = true },
+    TodoFgWARN = { fg = p.amber },
+    TodoSignWARN = { fg = p.amber },
+    TodoBgPERF = { fg = p.bg, bg = p.green, bold = true },
+    TodoFgPERF = { fg = p.green },
+    TodoSignPERF = { fg = p.green },
+    TodoBgTEST = { fg = p.bg, bg = p.blue, bold = true },
+    TodoFgTEST = { fg = p.blue },
+    TodoSignTEST = { fg = p.blue },
+
+    -- 五色（青赤黄白黑）：rainbow-delimiters 与 mini.icons
+    RainbowDelimiterGreen = { fg = p.green },
+    RainbowDelimiterRed = { fg = p.red_deep },
+    RainbowDelimiterYellow = { fg = p.gold },
+    RainbowDelimiterBlue = { fg = p.blue },
+    RainbowDelimiterViolet = { fg = p.purple },
+    RainbowDelimiterOrange = { fg = p.ochre },
+    RainbowDelimiterCyan = { fg = p.cyan },
+    MiniIconsAzure = { fg = p.blue },
+    MiniIconsBlue = { fg = p.blue_deep },
+    MiniIconsCyan = { fg = p.cyan },
+    MiniIconsGreen = { fg = p.green },
+    MiniIconsGrey = { fg = p.muted },
+    MiniIconsOrange = { fg = p.ochre },
+    MiniIconsPurple = { fg = p.purple },
+    MiniIconsRed = { fg = p.red_deep },
+    MiniIconsYellow = { fg = p.gold },
   }
 
-  set(base)
-  set(syntax)
-  set(diag)
-  set(links)
-  set(plugins)
+  -- 合并成一张表，跑 on_highlights 钩子后再一次性 set。
+  -- 钩子签名：on_highlights(groups, palette)，可直接改 groups[name]。
+  local groups = vim.tbl_deep_extend("force", base, syntax, diag, links, plugins)
+  if type(opts.on_highlights) == "function" then
+    local ok, err = pcall(opts.on_highlights, groups, p)
+    if not ok then
+      vim.notify("loong: on_highlights 出错: " .. tostring(err), vim.log.levels.ERROR)
+    end
+  end
+  set(groups)
 end
 
 return M

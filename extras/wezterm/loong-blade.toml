@@ -1,0 +1,12 @@
+[colors]
+background = "#050507"
+foreground = "#F6F0E6"
+cursor_bg = "#FF5A1F"
+cursor_fg = "#050507"
+selection_bg = "#23282B"
+selection_fg = "#F6F0E6"
+ansi = ["#050507", "#FF3B2E", "#8FB072", "#E29C45", "#177CB0", "#B06A80", "#19C29D", "#E2EFF0"]
+brights = ["#9AA6A8", "#FF5A1F", "#D2F585", "#FFC81E", "#5FA6CC", "#C98375", "#D2F585", "#F6F0E6"]
+
+[metadata]
+name = "loong-blade"

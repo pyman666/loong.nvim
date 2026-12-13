@@ -1,0 +1,12 @@
+[colors]
+background = "#F3EBDD"
+foreground = "#1B1A18"
+cursor_bg = "#AD362A"
+cursor_fg = "#F3EBDD"
+selection_bg = "#D8CCB6"
+selection_fg = "#1B1A18"
+ansi = ["#1B1A18", "#B23A2E", "#3E6B45", "#8B5A1A", "#205A78", "#8C4A5F", "#13705E", "#E9DFCC"]
+brights = ["#566568", "#AD362A", "#2E6B3B", "#8A5A00", "#2B5D80", "#8B4A3F", "#13705E", "#F3EBDD"]
+
+[metadata]
+name = "loong-paper"

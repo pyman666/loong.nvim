@@ -14,6 +14,7 @@ CONTENTS                                            *loong-contents*
     7. 命令 .................... |loong-commands|
     8. lualine ................. |loong-lualine|
     9. 色板 .................... |loong-palette|
+   10. 定制与配套 ............. |loong-customize|
 
 ==============================================================================
 1. 介绍                                                *loong-intro*
@@ -26,7 +27,7 @@ loong（龙）是一个黑底、中国古典红的 Neovim 主题。
 
 聚焦 pane 的圆角矩形框、克制的中国古典色语法高亮、盘龙 logo 是三个视觉锚点。
 
-设计说明与完整色板见项目里的 plan.md。
+设计说明见 README，完整色板（唯一色源）见 lua/loong/palette.lua。
 
 ==============================================================================
 2. 要求                                          *loong-requirements*
@@ -66,12 +67,20 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
       winborder = "rounded",   -- 浮窗边框 none/single/double/rounded/solid/shadow
       italic_comments = true,  -- 注释斜体
       bold_keywords = false,   -- 关键字加粗
+      styles = {               -- 分组样式表，优先于上面两个旧开关
+        comments  = { italic = true },
+        keywords  = {},
+        functions = {},
+        variables = {},
+      },
       terminal_colors = true,  -- 写入 terminal_color_0..15
       dim_inactive = true,     -- 非活动窗口背景压暗
       active_border = true,    -- 活动 pane 分隔线用更亮的银朱
       pane_frame = true,       -- 给聚焦 pane 画一圈圆角矩形
       pane_frame_edges = "screen", -- screen 贴屏幕边也画；shared 只画窗间分隔线
       variant = "default",     -- 见 |loong-variants|
+      on_colors = function(c) end,         -- 改生效色板（高亮生成前）
+      on_highlights = function(hl, c) end, -- 改/覆盖高亮组
     })
 <
 
@@ -141,11 +150,16 @@ v1 不做。
 6. 变体                                                *loong-variants*
 
 loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更亮的正文与红、
-注释提亮到 ≥ 4.5:1，非活动 pane 不压暗、关键字加粗。 >vim
+注释提亮到 ≥ 4.5:1，非活动 pane 不压暗、关键字加粗。
+
+还有一个浅色变体 loong-paper（宣纸）：暖白纸底、墨色正文、朱砂点缀压暗，
+保证所有文字色对纸底 ≥ 4.5:1，并自动把 'background' 切到 light。 >vim
     :colorscheme loong
     :colorscheme loong-blade
+    :colorscheme loong-paper
 <
-变体共用同一套高亮引擎，只叠加不同的色板与配置覆盖。
+变体共用同一套高亮引擎，只叠加不同的色板与配置覆盖。`:Loong` 的运行时开关
+（如 transparent）会保持当前看到的变体。
 
 ==============================================================================
 7. 命令                                                *loong-commands*
@@ -156,7 +170,7 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 
     :Loong border {style}      切换边框样式，见 |loong-border|
     :Loong winborder {style}   切换浮窗边框
-    :Loong variant {name}      切换变体 default | blade
+    :Loong variant {name}      切换变体 default | blade | paper
     :Loong transparent         翻转透明背景
     :Loong dim_inactive        翻转非活动压暗
     :Loong active_border       翻转活动边框高亮
@@ -172,6 +186,16 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 
 主题文件内置，lualine 里直接： >lua
     opts = { options = { theme = "loong" } }
+<
+loong-paper 有独立的 loong-paper 主题；theme = "loong" 会自动跟随当前变体。
+
+可选的印章式 mode 段（朱底单字）： >lua
+    opts = {
+      options = { theme = "loong" },
+      sections = {
+        lualine_a = { require("loong.lualine").mode_seal() },
+      },
+    }
 <
 
 ==============================================================================
@@ -202,4 +226,28 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
     标点         月白     #D6E4E5
 
 ==============================================================================
+10. 定制与配套                                      *loong-customize*
+
+钩子 ~
+    on_colors(c)         在生成高亮前修改生效色板（随变体）。
+    on_highlights(hl, c) 修改/新增高亮组，hl[name] = { ... }。
+
+公开色板 ~
+    local colors = require("loong.colors")
+    colors.red            -- 默认色板的值
+    colors.get().bg       -- 当前变体
+    local util = require("loong.util")
+    util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
+    util.blend / util.lighten / util.darken / util.luminance
+
+健康检查 ~
+    :checkhealth loong    检查版本、colors_name、当前变体、terminal 配色，
+                          并断言正文/注释/关键字/字符串/类型/错误的对比度。
+
+终端 / 编辑器配套 ~
+    extras/windows-terminal/*.json   Windows Terminal 配色方案
+    extras/wezterm/*.toml            WezTerm [colors]
+    改色板后用 scripts/gen-extras.lua 重新生成（色值来自 palette，不手抄）。
+
+=============================================================================
 vim: ft=help

@@ -1,0 +1,23 @@
+{
+    "name": "loong-blade",
+    "background": "#050507",
+    "foreground": "#F6F0E6",
+    "cursorColor": "#FF5A1F",
+    "selectionBackground": "#23282B",
+    "black": "#050507",
+    "red": "#FF3B2E",
+    "green": "#8FB072",
+    "yellow": "#E29C45",
+    "blue": "#177CB0",
+    "purple": "#B06A80",
+    "cyan": "#19C29D",
+    "white": "#E2EFF0",
+    "brightBlack": "#9AA6A8",
+    "brightRed": "#FF5A1F",
+    "brightGreen": "#D2F585",
+    "brightYellow": "#FFC81E",
+    "brightBlue": "#5FA6CC",
+    "brightPurple": "#C98375",
+    "brightCyan": "#D2F585",
+    "brightWhite": "#F6F0E6"
+}

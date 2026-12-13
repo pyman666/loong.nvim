@@ -72,12 +72,20 @@ require("loong").setup({
   winborder = "rounded",      -- float border: none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
+  styles = {                  -- per-group styling (overrides the two flags above)
+    comments  = { italic = true },
+    keywords  = {},
+    functions = {},
+    variables = {},
+  },
   terminal_colors = true,     -- populate terminal_color_0..15
   dim_inactive = true,        -- dim inactive window backgrounds
   active_border = true,       -- brighter vermilion for the active pane separator
   pane_frame = true,          -- rounded frame around the focused pane (native floats)
   pane_frame_edges = "screen", -- "screen": draw at screen edges too (default, complete frame) | "shared": real window seams only
-  variant = "default",        -- "default" | "blade"
+  variant = "default",        -- "default" | "blade" | "paper"
+  on_colors = function(c) end, -- tweak the resolved palette before highlights are built
+  on_highlights = function(hl, c) end, -- tweak/override highlight definitions
 })
 ```
 
@@ -122,9 +130,61 @@ Besides `loong` (default) there is a high-contrast variant, `loong-blade`: black
 background, brighter text and red, comments lifted to ≥ 4.5:1, inactive panes not
 dimmed, keywords bold.
 
+There is also a light variant, `loong-paper` (宣纸 / rice paper): warm paper background,
+ink-black text, cinnabar accents darkened so every text colour stays ≥ 4.5:1 on paper.
+Use it for daylight or projectors; `background` is switched to `light` automatically.
+
 ```lua
-vim.cmd.colorscheme("loong")        -- default
-vim.cmd.colorscheme("loong-blade")  -- high contrast
+vim.cmd.colorscheme("loong")        -- default (dark)
+vim.cmd.colorscheme("loong-blade")  -- high contrast (dark)
+vim.cmd.colorscheme("loong-paper")  -- light (rice paper)
+```
+
+Things like `:Loong transparent` keep the variant you are currently viewing.
+
+## Customization
+
+The palette is exposed, and two hooks let you adjust it without forking:
+
+```lua
+require("loong").setup({
+  on_colors = function(c)
+    c.bg = "#0A0A0C"          -- edit the resolved palette (per variant)
+  end,
+  on_highlights = function(hl, c)
+    hl.Comment = { fg = c.muted, italic = false }
+    hl.MyPluginGroup = { fg = c.gold }
+  end,
+})
+```
+
+Read the active palette at runtime:
+
+```lua
+local colors = require("loong.colors")
+colors.red                -- default palette value
+colors.get().bg           -- active variant's value
+colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
+```
+
+`loong.util` also provides `blend`, `lighten`, `darken`, `luminance`.
+
+Run `:checkhealth loong` to verify the load, the active variant, terminal colours and
+the text contrast ratios.
+
+## Terminal / editor extras
+
+`extras/` ships matching colours generated straight from the palette (no hand-copied
+hex), for the default, blade and paper variants:
+
+- `extras/windows-terminal/*.json` — Windows Terminal colour schemes
+- `extras/wezterm/*.toml` — WezTerm `[colors]` blocks
+
+Regenerate after changing the palette:
+
+```sh
+nvim --headless --clean --cmd "set rtp+=." \
+  -c "luafile scripts/gen-extras.lua" -c qa
 ```
 
 ## The `:Loong` command
@@ -134,7 +194,7 @@ Runtime tweaks, no restart needed:
 ```
 :Loong border lattice|gap|none    border style
 :Loong winborder rounded|...      float border
-:Loong variant default|blade      switch variant
+:Loong variant default|blade|paper  switch variant
 :Loong transparent                toggle transparent background
 :Loong dim_inactive               toggle dimming of inactive windows
 :Loong active_border              toggle active separator highlight
@@ -155,6 +215,20 @@ The theme file is bundled; use it directly in lualine:
 
 ```lua
 opts = { options = { theme = "loong" } }
+```
+
+`loong-paper` gets its own `loong-paper` theme file and `loong` follows the active
+variant automatically.
+
+Optional seal-style mode segment (a cinnabar square with a single character):
+
+```lua
+opts = {
+  options = { theme = "loong" },
+  sections = {
+    lualine_a = { require("loong.lualine").mode_seal() },
+  },
+}
 ```
 
 ## License

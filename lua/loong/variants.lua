@@ -39,6 +39,56 @@ M.definitions = {
       bold_keywords = true,
     },
   },
+
+  -- paper：宣纸浅色。同一套语义，只换色板；所有前景对宣纸底 ≥ 4.5:1。
+  -- 定位是「白天 / 投屏」用的浅色版，不是第二套设计。
+  paper = {
+    palette = {
+      bg = "#F3EBDD", -- 宣纸
+      bg_alt = "#E9DFCC", -- 素笺
+      surface = "#E9DFCC", -- 素笺（浮窗/菜单）
+      surface2 = "#DFD3BC", -- 素笺（亮一档）
+      gutter = "#E5D9C4", -- 缝
+      selection = "#D8CCB6", -- 选中
+      dousha = "#CFC0A8", -- 深一档选中
+
+      border = "#9E6B4A", -- 赭石：结构边框
+      border_dim = "#C9B79A", -- 更淡的缝边
+      border_active = "#A83226", -- 朱砂：活动焦点（浅底上不用高饱和银朱）
+      red = "#B23A2E", -- 夕阳红（压暗，浅底可读）
+      red_bright = "#AD362A", -- 银朱（浅底版，cursor / 活动边框）
+      red_deep = "#9D2933", -- 胭脂
+      orange = "#B8451F", -- 朱红
+
+      amber = "#8A5A00", -- 琥珀
+      gold = "#786000", -- 缃
+      gold_soft = "#6E5A20", -- 金
+      ochre = "#8B5A1A", -- 黄栌
+
+      green = "#3E6B45", -- 竹青
+      green_bright = "#2E6B3B", -- 松花
+      green_deep = "#1E6B45",
+      cyan = "#13705E",
+      blue = "#2B5D80", -- 群青
+      blue_deep = "#205A78", -- 靛青
+      info = "#1F6680", -- 石青
+      purple = "#8C4A5F", -- 绛紫
+
+      fg = "#1B1A18", -- 墨
+      fg_cool = "#24404A", -- 月白（浅底上压深）
+      muted = "#566568", -- 苍
+      muted2 = "#646058", -- 苍（更暗）
+      rose = "#8B4A3F", -- 檀
+
+      diff_add = "#D4E6D2",
+      diff_change = "#EFE0B8",
+      diff_delete = "#F0CFCA",
+      diff_text = "#D5DEE8",
+    },
+    opts = {
+      background = "light",
+    },
+  },
 }
 
 --- 计算某个变体最终的 palette + config
@@ -51,26 +101,48 @@ function M.resolve(name)
     error(("loong: 未知变体 %q"):format(tostring(name)))
   end
   local palette = vim.tbl_deep_extend("force", vim.deepcopy(base), def.palette or {})
-  -- terminal 数组在 base 里是按默认值快照的，覆盖后需重建
-  palette.terminal = {
-    palette.bg, -- 0 黑
-    palette.red, -- 1 红
-    palette.green, -- 2 绿
-    palette.ochre, -- 3 黄
-    palette.blue_deep, -- 4 蓝
-    palette.purple, -- 5 品红
-    palette.cyan, -- 6 青
-    palette.fg_cool, -- 7 白
-    palette.muted, -- 8 亮黑
-    palette.red_bright, -- 9 亮红
-    palette.green_bright, -- 10 亮绿
-    palette.amber, -- 11 亮黄
-    palette.blue, -- 12 亮蓝
-    palette.rose, -- 13 亮品红
-    palette.green_bright, -- 14 亮青
-    palette.fg, -- 15 亮白
-  }
-  local opts = def.opts or {}
+  local opts = vim.deepcopy(def.opts or {})
+  -- terminal 数组在 base 里是按默认值快照的，覆盖后需重建。
+  -- 浅色变体（paper）里 ANSI 0 号「黑」必须换成正文的深墨，否则 terminal 里黑字看不见。
+  if opts.background == "light" then
+    palette.terminal = {
+      palette.fg, -- 0 黑（深墨）
+      palette.red, -- 1 红
+      palette.green, -- 2 绿
+      palette.ochre, -- 3 黄
+      palette.blue_deep, -- 4 蓝
+      palette.purple, -- 5 品红
+      palette.cyan, -- 6 青
+      palette.bg_alt, -- 7 白（素笺，浅底上偏暗）
+      palette.muted, -- 8 亮黑
+      palette.red_bright, -- 9 亮红
+      palette.green_bright, -- 10 亮绿
+      palette.amber, -- 11 亮黄
+      palette.blue, -- 12 亮蓝
+      palette.rose, -- 13 亮品红
+      palette.cyan, -- 14 亮青
+      palette.bg, -- 15 亮白（宣纸）
+    }
+  else
+    palette.terminal = {
+      palette.bg, -- 0 黑
+      palette.red, -- 1 红
+      palette.green, -- 2 绿
+      palette.ochre, -- 3 黄
+      palette.blue_deep, -- 4 蓝
+      palette.purple, -- 5 品红
+      palette.cyan, -- 6 青
+      palette.fg_cool, -- 7 白
+      palette.muted, -- 8 亮黑
+      palette.red_bright, -- 9 亮红
+      palette.green_bright, -- 10 亮绿
+      palette.amber, -- 11 亮黄
+      palette.blue, -- 12 亮蓝
+      palette.rose, -- 13 亮品红
+      palette.green_bright, -- 14 亮青
+      palette.fg, -- 15 亮白
+    }
+  end
   return palette, opts
 end
 

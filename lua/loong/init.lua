@@ -4,10 +4,20 @@ local M = {}
 M.palette = require("loong.palette")
 local config = require("loong.config")
 
+-- 当前正在显示的变体（含 `:colorscheme loong-paper` 这种临时变体）。
+-- `:Loong` 的运行时开关靠它保持变体，不会一按开关就弹回默认。
+local active_variant = nil
+
 --- 保存配置。可在 `:colorscheme loong` 之前调用。
 ---@param opts? table
 function M.setup(opts)
   return config.setup(opts)
+end
+
+--- 当前显示的变体名（`load` 之后才有值）。
+---@return string?
+function M.active()
+  return active_variant
 end
 
 --- 计算生效配置：用户显式值 > 变体默认值 > 全局默认值。
@@ -33,7 +43,7 @@ end
 --- 取当前生效配置（已叠加变体默认值），供 `:Loong info` 使用。
 ---@return table
 function M.opts()
-  local opts = resolve()
+  local opts = resolve(active_variant)
   return opts
 end
 
@@ -53,19 +63,34 @@ function M.load(opts)
   end
 
   vim.o.termguicolors = true
-  vim.o.background = "dark"
+
+  local effective, palette = resolve(transient_variant)
+  local variant = effective.variant
+  active_variant = variant
+
+  -- 改 'background' 会让 Neovim 重新 source 当前 g:colors_name（可能递归回上一个
+  -- 变体，浅色/深色来回弹）。临时清空 colors_name 再改，改完复原，由本函数自己 set。
+  local saved_colors = vim.g.colors_name
+  vim.g.colors_name = nil
+  vim.o.background = effective.background or "dark"
+  vim.g.colors_name = saved_colors
 
   vim.cmd("hi clear")
   if vim.fn.exists("syntax_on") == 1 then
     vim.cmd("syntax reset")
   end
 
-  local effective, palette = resolve(transient_variant)
-  local variant = effective.variant
   if variant == nil or variant == "default" then
     vim.g.colors_name = "loong"
   else
     vim.g.colors_name = "loong-" .. variant
+  end
+
+  if type(effective.on_colors) == "function" then
+    local ok, err = pcall(effective.on_colors, palette)
+    if not ok then
+      vim.notify("loong: on_colors 出错: " .. tostring(err), vim.log.levels.ERROR)
+    end
   end
 
   require("loong.highlights").apply(effective, palette)

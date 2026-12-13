@@ -1,0 +1,23 @@
+{
+    "name": "loong",
+    "background": "#0B0B0D",
+    "foreground": "#EDE6DA",
+    "cursorColor": "#F43E06",
+    "selectionBackground": "#23282B",
+    "black": "#0B0B0D",
+    "red": "#DE2A18",
+    "green": "#789262",
+    "yellow": "#E29C45",
+    "blue": "#177CB0",
+    "purple": "#B06A80",
+    "cyan": "#12A182",
+    "white": "#D6E4E5",
+    "brightBlack": "#75878A",
+    "brightRed": "#F43E06",
+    "brightGreen": "#BCE672",
+    "brightYellow": "#FEBA07",
+    "brightBlue": "#4C8DAE",
+    "brightPurple": "#B36D61",
+    "brightCyan": "#BCE672",
+    "brightWhite": "#EDE6DA"
+}

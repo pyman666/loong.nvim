@@ -1,0 +1,23 @@
+{
+    "name": "loong-paper",
+    "background": "#F3EBDD",
+    "foreground": "#1B1A18",
+    "cursorColor": "#AD362A",
+    "selectionBackground": "#D8CCB6",
+    "black": "#1B1A18",
+    "red": "#B23A2E",
+    "green": "#3E6B45",
+    "yellow": "#8B5A1A",
+    "blue": "#205A78",
+    "purple": "#8C4A5F",
+    "cyan": "#13705E",
+    "white": "#E9DFCC",
+    "brightBlack": "#566568",
+    "brightRed": "#AD362A",
+    "brightGreen": "#2E6B3B",
+    "brightYellow": "#8A5A00",
+    "brightBlue": "#2B5D80",
+    "brightPurple": "#8B4A3F",
+    "brightCyan": "#13705E",
+    "brightWhite": "#F3EBDD"
+}

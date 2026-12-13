@@ -98,6 +98,11 @@ pane_frame ~
     默认 `pane_frame_edges = "screen"`：贴屏幕边缘也画，保证聚焦 pane 的框
     完整可见（贴边那一侧会落在最外一圈 gutter / 内容上）。设成 `"shared"`
     则只画真实存在的窗间分隔线、贴屏幕边不画，更克制但框可能不完整。
+
+    底边没有空行可用时（会落到全局 statusline 或命令行行上），就收进 pane
+    自己的最后一行：边框始终是完整一条线，全局 statusline（laststatus=3）
+    和命令行一个字不盖，代价是那一行内容被边框压住。
+
     注意浮窗本身不算 pane：只有真实窗口时才画框，打开 hover /
     notify 等浮窗不会触发或残留边框。`:Loong pane_frame` 可开关。
 
@@ -108,8 +113,9 @@ pane_frame ~
                                               *loong-config-pane_frame_edges*
 pane_frame_edges ~
     "screen"（默认）贴屏幕边缘也画，保证聚焦 pane 的框完整可见，贴边那一侧
-    会落在最外一圈 gutter / 内容上；"shared" 只画真实窗间分隔线，贴屏幕边 /
-    tabline / statusline 的那一侧不画，更克制但框可能不完整。
+    会落在最外一圈 gutter / 内容上；"shared" 只画真实窗间分隔线，贴屏幕边
+    那一侧不画，更克制但框可能不完整。screen 模式下底边不会缺：没有空行时
+    收进 pane 自己的最后一行，全局 statusline 不会被盖。
 
 ==============================================================================
 5. 边框样式                                            *loong-border*

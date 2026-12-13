@@ -60,9 +60,11 @@ require("loong").setup({
 - **`border = "lattice"`**（原生）：split 之间画红色盒线（`┃ ━ ╋`），是两窗之间
   的**分隔线**。Neovim 的 split 固定只有 1 格，做不出完整矩形。
 - **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  沿**聚焦 pane** 画圆角框（银朱）。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
+  沿**聚焦 pane** 画一圈圆角框（银朱）。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
   保证框完整可见（贴边那一侧会落在最外一圈 gutter/内容上）；改成 `"shared"` 则只画
-  真实窗间分隔线、贴屏幕边不画（更克制但框可能不完整）。浮窗不算 pane，
+  真实窗间分隔线、贴屏幕边不画（更克制但框可能不完整）。screen 模式下底边没有
+  空行可用时（落到全局 statusline / 命令行上）会收进 pane 自己的最后一行：整条边
+  始终在，全局 statusline 一个字不盖，代价是那一行内容被边框压住。浮窗不算 pane，
   单窗口或只有浮窗时不画。
 
 只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。

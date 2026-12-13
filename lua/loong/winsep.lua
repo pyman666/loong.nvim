@@ -6,6 +6,10 @@
 -- （贴边那一侧会落在最外一圈 gutter / 内容上）。改成 "shared" 只画真实窗间
 -- 分隔线、贴屏幕边不画，更克制但框可能不完整。
 --
+-- 底边没有空行可用时（全局 statusline / 命令行）不退化成缺边，而是收进 pane
+-- 自己的最后一行：底边始终是完整一条线，statusline / 命令行一个字都不盖。
+-- 代价是那一行内容落在边框下面（laststatus=3 时通常只有一行）。
+--
 -- 竖边窗口是 width=1 height=h，buffer 需 h 行每行一个 │；横边是 height=1
 -- width=w，buffer 单行 w 个 ─。行列方向别搞反，否则字符被窗口裁掉不显示。
 
@@ -172,13 +176,19 @@ local function layout()
     top, bottom, left, right = shared_edges(row, col, h, w, wins, curwin)
   end
 
-  -- 不画到命令行上
+  -- 横边不能画到命令行 / 状态栏上：落上去就退回到 pane 自己的最后一行。
+  -- 宁可让边框压住一格内容，也不盖 statusline / 命令行。
   local max_row = vim.o.lines - vim.o.cmdheight - 1
   if top and top > max_row then
     top = nil
   end
-  if bottom and bottom > max_row then
-    bottom = nil
+  if bottom then
+    if bottom > max_row then
+      bottom = max_row -- 落到命令行行上：退到最后一个可用行
+    end
+    if vim.o.laststatus == 3 and bottom == max_row then
+      bottom = max_row - 1 -- 全局 statusline 行：退一行，保住状态栏
+    end
   end
   if not (top or bottom or left or right) then
     return nil

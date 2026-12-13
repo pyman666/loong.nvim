@@ -203,55 +203,46 @@ nvim --headless --clean --cmd "set rtp+=." \
 
 ## lualine
 
-主题文件已内置。用 `loong.lualine.setup` 代替 `require("lualine").setup`——
-印章式 mode 段（朱底单字 `常/挿/视/择/令/替`）**默认开启**：
+主题文件已内置。loong 加载时会把默认的 `mode` 段自动换成印章式（朱底单字
+`常/挿/视/择/令/替`）——所以**零配置**印章就是开的，前提是你没显式配过
+`lualine_a`：
 
 ```lua
-require("loong.lualine").setup({
-  options = { theme = "loong" },
-})
+-- 什么都不用写；`:colorscheme loong` 已自动开印章
 ```
 
 `loong-paper` 有独立的 `loong-paper` 主题文件，`loong` 会自动跟随当前变体。
 
-想要回经典的 `NORMAL`/`INSERT` 文字，传 `sections.lualine_a = { "mode" }`。
-优先用这个包装而不是直接 `require("lualine").setup`，默认印章才保持开启。
+想要回经典的 `NORMAL`/`INSERT` 文字，自己传 `sections.lualine_a = { "mode" }`
+（loong 就不会动它）。
 
-lazy.nvim 的 spec 里别在 `opts` 里调 `setup`（会初始化两次），直接返回合并后的
-opts 即可：
+如果你是自己配 lualine（不走内置主题），也可以用包装拿到默认印章：
 
 ```lua
+require("loong.lualine").setup({ options = { theme = "loong" } })
+-- 或 lazy.nvim 的 opts 函数里：
 opts = function(_, opts)
   return require("loong.lualine").with_seal(opts)
 end
 ```
 
-自己配 lualine 的话，也可以只开印章：
-
-```lua
-opts = {
-  options = { theme = "loong" },
-  sections = {
-    lualine_a = { require("loong.lualine").mode_seal() },
-  },
-}
-```
-
 ## 启动页 logo
 
-loong 内置盘龙 ASCII 作为默认 logo：
+loong 内置盘龙 ASCII 作为**默认** logo。加载时会自动把它设为 snacks.dashboard
+的 `header`（已装 snacks 且你没显式设 header 时）——所以零配置就显示龙：
+
+```lua
+-- 什么都不用写；loong 自动把龙设为 snacks dashboard header
+```
+
+`require("loong.logo")` 留给手动用（自定义 dashboard、alpha 等）：
 
 ```lua
 require("loong.logo").header()   -- 纯多行字符串
 require("loong.logo").snacks()   -- snacks.dashboard header
 ```
 
-拿它当 snacks / dashboard / alpha 的 `header`；header 颜色由主题的
-`SnacksDashboardHeader`（默认金）负责：
-
-```lua
-opts = { dashboard = { preset = { header = require("loong.logo").snacks() } } }
-```
+header 颜色由主题的 `SnacksDashboardHeader`（默认金）负责。
 
 ## 许可
 

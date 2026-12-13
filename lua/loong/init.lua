@@ -110,6 +110,11 @@ function M.load(opts)
 
   require("loong.command").setup()
 
+  -- 默认开启：盘龙 logo（snacks dashboard）与印章（lualine mode 段）。
+  -- 都只在「用户没显式配」时生效，不覆盖用户自己的设置。
+  pcall(require("loong.logo").apply_default)
+  pcall(require("loong.lualine").apply_default)
+
   return config.get()
 end
 

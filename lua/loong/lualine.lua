@@ -96,4 +96,40 @@ function M.setup(opts)
   require("lualine").setup(M.with_seal(opts))
 end
 
+--- 把印章设为 lualine mode 段的默认（loong 默认开启）。
+--- 仅当 lualine 已加载且 mode 段还是默认文字（"mode"）时替换；用户自己配过的
+--- lualine_a 不动。lualine 若还没加载（如 LazyVim 的 VeryLazy 事件），等它加载后
+--- 再补。在 `require("loong").load()` 里自动调用。
+function M.apply_default()
+  local function apply()
+    local ok, lualine = pcall(require, "lualine")
+    if not ok then
+      return false
+    end
+    local cfg = lualine.get_config()
+    local a = cfg.sections and cfg.sections.lualine_a
+    if a and #a == 1 and a[1] == "mode" then
+      pcall(lualine.setup, M.with_seal(cfg))
+    end
+    return true
+  end
+  if apply() then
+    return
+  end
+  -- lualine 还没加载：等 VeryLazy / VimEnter 之后再补一次。
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "VeryLazy",
+    once = true,
+    callback = function()
+      vim.schedule(apply)
+    end,
+  })
+  vim.api.nvim_create_autocmd("VimEnter", {
+    once = true,
+    callback = function()
+      vim.schedule(apply)
+    end,
+  })
+end
+
 return M

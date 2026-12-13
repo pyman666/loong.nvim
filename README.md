@@ -211,58 +211,50 @@ into `setup()` to persist.
 
 ## lualine
 
-The theme file is bundled. Use `loong.lualine.setup` instead of
-`require("lualine").setup` — the seal-style mode block (a cinnabar square with a
-single character `常/挿/视/择/令/替`) is then **on by default**:
+The theme file is bundled. When loong loads it auto-swaps the default `mode`
+segment for the seal-style block (a cinnabar square with a single character
+`常/挿/视/择/令/替`) — so with **zero config** the seal is on, as long as you
+haven't set a custom `lualine_a`:
 
 ```lua
-require("loong.lualine").setup({
-  options = { theme = "loong" },
-})
+-- nothing to do; `:colorscheme loong` already enables the seal
 ```
 
 `loong-paper` gets its own `loong-paper` theme file and `loong` follows the active
 variant automatically.
 
-To keep the classic `NORMAL`/`INSERT` text instead of the seal, pass
-`sections.lualine_a = { "mode" }`. Prefer this wrapper over calling
-`require("lualine").setup` directly so the default seal stays on.
+To keep the classic `NORMAL`/`INSERT` text instead of the seal, set
+`sections.lualine_a = { "mode" }` yourself (loong then leaves it alone).
 
-In a lazy.nvim spec, don't call `setup` from `opts` (that would double-init);
-return the merged opts instead:
+If you configure lualine yourself (not via the bundled theme), you can still use
+the wrapper to get the seal by default:
 
 ```lua
+require("loong.lualine").setup({ options = { theme = "loong" } })
+-- or, inside a lazy.nvim `opts` function:
 opts = function(_, opts)
   return require("loong.lualine").with_seal(opts)
 end
 ```
 
-If you configure lualine yourself, you can still enable just the seal:
-
-```lua
-opts = {
-  options = { theme = "loong" },
-  sections = {
-    lualine_a = { require("loong.lualine").mode_seal() },
-  },
-}
-```
-
 ## Dashboard logo
 
-loong ships its coiled-dragon (盘龙) ASCII as the default logo:
+loong ships its coiled-dragon (盘龙) ASCII as the **default** logo. When loong
+loads it auto-sets it as the snacks.dashboard `header` (only if snacks is present
+and you haven't set a header yourself) — so with zero config the dragon shows:
+
+```lua
+-- nothing to do; loong sets the dragon as the snacks dashboard header
+```
+
+`require("loong.logo")` is there for manual use (custom dashboards, alpha, ...):
 
 ```lua
 require("loong.logo").header()   -- plain multi-line string
 require("loong.logo").snacks()   -- snacks.dashboard header
 ```
 
-Use it as the `header` in snacks / dashboard / alpha; the header colour is the
-theme's `SnacksDashboardHeader` (gold by default):
-
-```lua
-opts = { dashboard = { preset = { header = require("loong.logo").snacks() } } }
-```
+The header colour is the theme's `SnacksDashboardHeader` (gold by default).
 
 ## License
 

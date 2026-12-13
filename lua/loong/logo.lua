@@ -47,4 +47,20 @@ function M.snacks()
   return M.art
 end
 
+--- 把盘龙设为 snacks dashboard 的默认 header（loong 默认开启）。
+--- 仅当已装 snacks 且用户没显式设 header 时生效；用户自己配过的 header 不动。
+--- 在 `require("loong").load()` 里自动调用。
+function M.apply_default()
+  local ok, snacks = pcall(require, "snacks")
+  if not ok or not snacks.config then
+    return
+  end
+  local preset = snacks.config.dashboard and snacks.config.dashboard.preset
+  if preset == nil then
+    snacks.config.dashboard = { preset = { header = M.snacks() } }
+  elseif preset.header == nil then
+    preset.header = M.snacks()
+  end
+end
+
 return M

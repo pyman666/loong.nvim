@@ -7,3 +7,4 @@ lt*.vim
 
 *.md
 !README.md
+!README.zh-CN.md

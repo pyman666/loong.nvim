@@ -1,9 +1,11 @@
 # loong.nvim
 
+**English** | [简体中文](README.zh-CN.md)
+
 <div align="center">
-  <img src="https://pbs.twimg.com/media/HZYoapSacAAmjYq?format=png&name=large" alt="loong 效果图（一）" width="800" />
+  <img src="https://pbs.twimg.com/media/HZYoapSacAAmjYq?format=png&name=large" alt="loong screenshot 1" width="800" />
   <br /><br />
-  <img src="https://pbs.twimg.com/media/HZYobMbakAE4LKb?format=png&name=large" alt="loong 效果图（二）" width="800" />
+  <img src="https://pbs.twimg.com/media/HZYobMbakAE4LKb?format=png&name=large" alt="loong screenshot 2" width="800" />
 </div>
 
 <div align="center">
@@ -14,38 +16,36 @@
   <img src="https://img.shields.io/badge/Linux-%E2%9C%93-FCC624?logo=linux&logoColor=black" alt="Linux" />
 </div>
 
-黑底 + 中国古典红的 Neovim 主题。**红是点睛，不是底色**：正文暖白（缟），
-高饱和的银朱只留给光标和聚焦 pane 的圆角框，结构边框用低饱和的暗胭脂安静退后，
-关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，红只在你聚焦的地方亮一下。
+A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the saturated vermilion (银朱) is reserved for the cursor and the focused pane's rounded frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with red lighting up only where you focus.
 
-## 色板
+## Palette
 
-| 角色 | 中文名 | HEX |
+| Role | Name | HEX |
 |---|---|---|
-| 主背景 | 墨 | `#0B0B0D` |
-| 结构边框 | 暗胭脂 | `#5E272C` |
-| 点睛（光标/活动框） | 银朱 | `#F43E06` |
-| 错误 | 夕阳红 | `#DE2A18` |
-| 关键字 | 绛紫 | `#B06A80` |
-| 数字/警告 | 琥珀黄 | `#FEBA07` |
-| 函数/标题 | 缃色 | `#F0C239` |
-| 类型 | 群青 | `#4C8DAE` |
-| 字符串 | 竹青 | `#789262` |
-| 注释 | 苍 | `#75878A` |
-| 正文 | 缟 | `#EDE6DA` |
+| Background | 墨 (ink) | `#0B0B0D` |
+| Structural border | 暗胭脂 (muted rouge) | `#5E272C` |
+| Accent (cursor / active frame) | 银朱 (vermilion) | `#F43E06` |
+| Error | 夕阳红 (sunset red) | `#DE2A18` |
+| Keyword | 绛紫 (dark purple) | `#B06A80` |
+| Number / warning | 琥珀黄 (amber) | `#FEBA07` |
+| Function / title | 缃色 (light gold) | `#F0C239` |
+| Type | 群青 (ultramarine) | `#4C8DAE` |
+| String | 竹青 (bamboo green) | `#789262` |
+| Comment | 苍 (pale grey) | `#75878A` |
+| Body text | 缟 (warm white) | `#EDE6DA` |
 
-
-## 要求
+## Requirements
 
 - Neovim **0.12+**
-  （split 盒线边框依赖 `fillchars` 的 `horiz / vertleft / vertright / verthoriz` 拐角支持，
-  浮窗边框依赖 `winborder`）
-- 全局状态栏：`vim.o.laststatus = 3`（LazyVim 默认已开）。只有全局状态栏才能把
-  横向分隔线画成连续的盒线；否则只有竖线。
+  (split box-drawing borders rely on `fillchars` corner support for
+  `horiz / vertleft / vertright / verthoriz`; floating-window borders rely on `winborder`)
+- Global statusline: `vim.o.laststatus = 3` (on by default in LazyVim). Only a global
+  statusline lets horizontal separators be drawn as continuous box lines; otherwise you
+  only get vertical lines.
 
-## 安装
+## Installation
 
-lazy.nvim：
+lazy.nvim:
 
 ```lua
 {
@@ -59,93 +59,99 @@ lazy.nvim：
 }
 ```
 
-LazyVim：把上面的 spec 放进 `lua/plugins/`，并在 `lua/config/lazy.lua` 里把
-`opts = { colorscheme = "loong" }` 指过来即可。
+LazyVim: drop the spec above into `lua/plugins/` and point
+`opts = { colorscheme = "loong" }` in `lua/config/lazy.lua` at it.
 
-## 配置
+## Configuration
 
 ```lua
 require("loong").setup({
   transparent = false,        -- true: Normal bg = NONE
   border = "lattice",         -- "lattice" | "gap" | "none"
-  winborder = "rounded",      -- 浮窗边框：none/single/double/rounded/solid/shadow
+  winborder = "rounded",      -- float border: none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
-  terminal_colors = true,     -- 写入 terminal_color_0..15
-  dim_inactive = true,        -- 非活动窗口背景压暗
-  active_border = true,       -- 活动 pane 分隔线用更亮的银朱
-  pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
-  pane_frame_edges = "screen", -- "screen" 贴屏幕边也画（默认，框完整）| "shared" 只画窗间分隔线
+  terminal_colors = true,     -- populate terminal_color_0..15
+  dim_inactive = true,        -- dim inactive window backgrounds
+  active_border = true,       -- brighter vermilion for the active pane separator
+  pane_frame = true,          -- rounded frame around the focused pane (native floats)
+  pane_frame_edges = "screen", -- "screen": draw at screen edges too (default, complete frame) | "shared": real window seams only
   variant = "default",        -- "default" | "blade"
 })
 ```
 
-完整文档见 `:help loong`。
+See `:help loong` for the full documentation.
 
-### pane 边框：分隔线 vs 矩形框
+### Pane borders: separators vs. frames
 
-两种观感，可同时开：
+Two looks, usable together:
 
-- **`border = "lattice"`**（原生）：split 之间画红色盒线（`┃ ━ ╋`），是两窗之间
-  的**分隔线**。Neovim 的 split 固定只有 1 格，做不出完整矩形。
-- **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  沿**聚焦 pane** 画一圈圆角框（银朱）。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
-  保证框完整可见（贴边那一侧会落在最外一圈 gutter/内容上）；改成 `"shared"` 则只画
-  真实窗间分隔线、贴屏幕边不画（更克制但框可能不完整）。screen 模式下底边没有
-  空行可用时（落到全局 statusline / 命令行上）会收进 pane 自己的最后一行：整条边
-  始终在，全局 statusline 一个字不盖，代价是那一行内容被边框压住。浮窗不算 pane，
-  单窗口或只有浮窗时不画。
+- **`border = "lattice"`** (native): red box lines (`┃ ━ ╋`) between splits — a
+  **separator** between two windows. A Neovim split is always exactly one cell, so it
+  cannot form a complete rectangle.
+- **`pane_frame = true`** (default): borrows from colorful-winsep.nvim, using
+  `nvim_open_win` to draw a rounded frame around the **focused pane** (vermilion). With
+  the default `pane_frame_edges = "screen"`, the frame is drawn at screen edges too, so
+  it is always complete (that side lands on the outermost gutter/content); `"shared"`
+  draws only real window seams and skips screen edges (more restrained, but the frame
+  may be incomplete). In `screen` mode, when the bottom edge has no free row (it would
+  land on the global statusline or the command line), it moves inside the pane's own
+  last row: the full edge is always there and the global statusline is never covered,
+  at the cost of the border covering that row's content. Floating windows do not count
+  as panes: no frame with a single window or only floats.
 
-只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。
-`:Loong pane_frame` 可运行时开关。
+If you want the frame without box lines: `border = "none"` + `pane_frame = true`.
+Toggle at runtime with `:Loong pane_frame`.
 
-### 边框样式
+### Border styles
 
-| 值 | 效果 |
+| Value | Effect |
 |---|---|
-| `"lattice"`（默认） | `┃ ━ ┫ ┣ ┻ ┳ ╋` 红色盒线，split 拐角相连 |
-| `"gap"` | 分隔格用空格 + 暗胭脂背景，视觉上是一条暗红留白 |
-| `"none"` | 不覆盖 `fillchars`（切回时还原主题改过的分隔字符），分隔线仍使用主题色 |
+| `"lattice"` (default) | Red box lines `┃ ━ ┫ ┣ ┻ ┳ ╋`; split corners join up |
+| `"gap"` | The separator cell uses a space plus a muted rouge background, reading as a dark-red gutter |
+| `"none"` | Leaves `fillchars` untouched (restores the separator glyphs the theme changed when switching back); separators still use theme colors |
 
-> Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；屏幕最外沿也没有外框。
-> v1 先做「1 格红色盒线 + 内侧 gutter」，详情见 plan.md 第 4 节。
+> A Neovim split is fixed at one cell, so a true multi-cell gap is not natively possible;
+> there is no outer frame at the screen edge either.
+> v1 starts with "one-cell red box lines + inner gutter"; see `:help loong` for details.
 
-## 变体
+## Variants
 
-`loong`（默认）之外还有一个高对比变体 `loong-blade`：更黑的底、更亮的正文与红、
-注释提亮到 ≥ 4.5:1，非活动 pane 不压暗、关键字加粗。
+Besides `loong` (default) there is a high-contrast variant, `loong-blade`: blacker
+background, brighter text and red, comments lifted to ≥ 4.5:1, inactive panes not
+dimmed, keywords bold.
 
 ```lua
-vim.cmd.colorscheme("loong")        -- 默认
-vim.cmd.colorscheme("loong-blade")  -- 高对比
+vim.cmd.colorscheme("loong")        -- default
+vim.cmd.colorscheme("loong-blade")  -- high contrast
 ```
 
-## `:Loong` 命令
+## The `:Loong` command
 
-运行时调整，无需重启：
+Runtime tweaks, no restart needed:
 
 ```
-:Loong border lattice|gap|none   边框样式
-:Loong winborder rounded|...     浮窗边框
-:Loong variant default|blade     切换变体
-:Loong transparent               翻转透明背景
-:Loong dim_inactive              翻转非活动压暗
-:Loong active_border             翻转活动分隔线高亮
-:Loong pane_frame                翻转聚焦 pane 矩形框
-:Loong italic_comments           翻转斜体注释
-:Loong bold_keywords             翻转关键字加粗
-:Loong terminal_colors           翻转 terminal 16 色
-:Loong reload                    重新加载主题
-:Loong info                      查看当前配置
+:Loong border lattice|gap|none    border style
+:Loong winborder rounded|...      float border
+:Loong variant default|blade      switch variant
+:Loong transparent                toggle transparent background
+:Loong dim_inactive               toggle dimming of inactive windows
+:Loong active_border              toggle active separator highlight
+:Loong pane_frame                 toggle the focused-pane frame
+:Loong italic_comments            toggle italic comments
+:Loong bold_keywords              toggle bold keywords
+:Loong terminal_colors            toggle terminal 16 colors
+:Loong reload                     reload the colorscheme
+:Loong info                       show current configuration
 ```
 
-都支持 `<TAB>` 补全。`:Loong` 的修改是运行时的，想持久化请写进 `setup()`。
+All commands support `<TAB>` completion. `:Loong` changes are runtime-only; write them
+into `setup()` to persist.
 
 ## lualine
 
-主题文件已内置，lualine 里直接：
+The theme file is bundled; use it directly in lualine:
 
 ```lua
 opts = { options = { theme = "loong" } }
 ```
-

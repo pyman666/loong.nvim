@@ -199,6 +199,22 @@ loong 就不会动它。
       return require("loong.lualine").with_seal(opts)
     end
 <
+中国时辰 ~                                             *loong-lualine-clock*
+
+    状态栏最右侧默认显示当前时辰（两小时一档，如「申时」），固定中国时区
+    （UTC+8），与系统时区无关，零配置就开：loong 加载时把 LazyVim 默认的
+    时钟（图标 + HH:MM）换成时辰，没有时间段的 lualine 则补一个。自己配过
+    lualine_z 就尊重（想去掉设成别的或 {}）。
+    想精确到「初/正」（各一小时）： >lua
+    opts = function(_, opts)
+      opts.sections.lualine_z = {
+        require("loong.lualine").clock({ half = true }),
+      }
+      return opts
+    end
+<
+    offset 覆盖时区偏移（默认 8）。纯字符串：
+    require("loong.clock").shichen_str()。时辰两小时才变一次，不需要定时器。
 
 ==============================================================================
 9. 色板                                                *loong-palette*

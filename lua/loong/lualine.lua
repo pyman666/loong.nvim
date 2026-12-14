@@ -62,6 +62,15 @@ local SEAL = {
   t = "择", -- terminal
 }
 
+--- lualine 组件：中国时辰（如「申时」），UTC+8，与系统时区无关。
+--- 只是 `require("loong.clock").shichen()` 的便捷入口。
+--- 用法 `lualine_z = { require("loong.lualine").clock() }`。
+---@param opts? { offset?: integer, half?: boolean }
+---@return fun(): string
+function M.clock(opts)
+  return require("loong.clock").shichen(opts)
+end
+
 --- lualine 组件：印章式 mode 段。用法 `lualine_a = { require("loong.lualine").mode_seal() }`。
 ---@return function
 function M.mode_seal()
@@ -96,10 +105,32 @@ function M.setup(opts)
   require("lualine").setup(M.with_seal(opts))
 end
 
---- 把印章设为 lualine mode 段的默认（loong 默认开启）。
---- 仅当 lualine 已加载且 mode 段还是默认文字（"mode"）时替换；用户自己配过的
---- lualine_a 不动。lualine 若还没加载（如 LazyVim 的 VeryLazy 事件），等它加载后
---- 再补。在 `require("loong").load()` 里自动调用。
+--- LazyVim 默认的 lualine_z 时间是「时钟图标 + 空格 + HH:MM」
+--- （`"\u{F43A} " .. os.date("%R")`，图标是 Nerd Font 私有区字符，占 3 字节）。
+--- 闭包没法比地址（每次 setup 都是新函数），只能试跑一次、按输出形状认领：以
+--- `HH:MM` 结尾、前缀不超过 4 字节（一个图标 + 空格）才替换成时辰；用户换成带
+--- 长文本的时间（如「北京时间 14:30」）就不动。
+--- 失效条件：LazyVim 以后改了这段的格式（换图标还认得出，改成别的形状就认不出），
+--- 认不出时不替换（保留 LazyVim 的原时钟），不会误伤用户的组件。
+---@param comp any
+---@return boolean
+local function is_lazyvim_clock(comp)
+  if type(comp) ~= "function" then
+    return false
+  end
+  local ok, out = pcall(comp)
+  if not ok or type(out) ~= "string" or not out:match("%d%d:%d%d$") then
+    return false
+  end
+  local prefix = out:gsub("%d%d:%d%d$", "")
+  return #prefix <= 4
+end
+
+--- 把印章（mode 段）和中国时辰（右侧时间）设为默认（loong 零配置开启）。
+--- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章；lualine_z 为空则补一个
+--- 时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换。用户自己配过的段不动
+--- （想去掉时辰，把 `sections.lualine_z` 设成别的或 `{}`）。lualine 若还没加载
+--- （如 LazyVim 的 VeryLazy 事件），等它加载后再补。在 `require("loong").load()` 里自动调用。
 function M.apply_default()
   local function apply()
     local ok, lualine = pcall(require, "lualine")
@@ -107,9 +138,28 @@ function M.apply_default()
       return false
     end
     local cfg = lualine.get_config()
-    local a = cfg.sections and cfg.sections.lualine_a
+    cfg.sections = cfg.sections or {}
+    local changed = false
+
+    -- 印章：默认 mode 段
+    local a = cfg.sections.lualine_a
     if a and #a == 1 and a[1] == "mode" then
-      pcall(lualine.setup, M.with_seal(cfg))
+      a[1] = M.mode_seal()
+      changed = true
+    end
+
+    -- 时辰：替换 LazyVim 默认时间；没有 z 段就补一个
+    local z = cfg.sections.lualine_z
+    if z == nil then
+      cfg.sections.lualine_z = { M.clock() }
+      changed = true
+    elseif #z == 1 and is_lazyvim_clock(z[1]) then
+      z[1] = M.clock()
+      changed = true
+    end
+
+    if changed then
+      pcall(lualine.setup, cfg)
     end
     return true
   end

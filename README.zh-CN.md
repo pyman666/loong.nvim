@@ -37,6 +37,46 @@
 | 注释 | 苍 | `#75878A` |
 | 正文 | 缟 | `#EDE6DA` |
 
+## 中国风元素
+
+除了配色，loong 还默认带两个中国风细节：启动页的盘龙 logo，和状态栏的中国时辰。
+
+### 盘龙 logo
+
+loong 内置盘龙 ASCII 作为**默认** logo。加载时会自动把它设为 snacks.dashboard
+的 `header`（已装 snacks 且你没显式设 header 时）——所以零配置就显示龙：
+
+```lua
+-- 什么都不用写；loong 自动把龙设为 snacks dashboard header
+```
+
+`require("loong.logo")` 留给手动用（自定义 dashboard、alpha 等）：
+
+```lua
+require("loong.logo").header()   -- 纯多行字符串
+require("loong.logo").snacks()   -- snacks.dashboard header
+```
+
+header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛红）负责。
+
+### 中国时辰
+
+状态栏最右侧默认显示当前时辰（两小时一档，如「申时」），固定按中国时区
+（UTC+8）计算，与系统时区无关。**零配置就开**：loong 加载时会把 LazyVim 默认的
+时钟（图标 + `HH:MM`）换成时辰，没有时间段的 lualine 则补一个。你自己配过
+`sections.lualine_z` 就尊重你的配置（想去掉时辰设成别的或 `{}`）。
+
+想精确到「初/正」（各一小时）：
+
+```lua
+opts = function(_, opts)
+  opts.sections.lualine_z = { require("loong.lualine").clock({ half = true }) }
+  return opts
+end
+```
+
+`offset` 覆盖时区偏移（默认 `8`）。只要字符串：
+`require("loong.clock").shichen_str()`。时辰两小时才变一次，不需要额外定时器。
 
 ## 要求
 
@@ -227,24 +267,6 @@ opts = function(_, opts)
   return require("loong.lualine").with_seal(opts)
 end
 ```
-
-## 启动页 logo
-
-loong 内置盘龙 ASCII 作为**默认** logo。加载时会自动把它设为 snacks.dashboard
-的 `header`（已装 snacks 且你没显式设 header 时）——所以零配置就显示龙：
-
-```lua
--- 什么都不用写；loong 自动把龙设为 snacks dashboard header
-```
-
-`require("loong.logo")` 留给手动用（自定义 dashboard、alpha 等）：
-
-```lua
-require("loong.logo").header()   -- 纯多行字符串
-require("loong.logo").snacks()   -- snacks.dashboard header
-```
-
-header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛红）负责。
 
 ## 许可
 

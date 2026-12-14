@@ -35,6 +35,53 @@ A Neovim colorscheme with a black background and classical Chinese reds. **Red i
 | Comment | 苍 (pale grey) | `#75878A` |
 | Body text | 缟 (warm white) | `#EDE6DA` |
 
+## Chinese-style elements
+
+Beyond the palette, loong ships two Chinese details by default: the coiled-dragon
+logo on the dashboard, and the Chinese hour (时辰) in the statusline.
+
+### Coiled-dragon logo
+
+loong ships its coiled-dragon (盘龙) ASCII as the **default** logo. When loong
+loads it auto-sets it as the snacks.dashboard `header` (only if snacks is present
+and you haven't set a header yourself) — so with zero config the dragon shows:
+
+```lua
+-- nothing to do; loong sets the dragon as the snacks dashboard header
+```
+
+`require("loong.logo")` is there for manual use (custom dashboards, alpha, ...):
+
+```lua
+require("loong.logo").header()   -- plain multi-line string
+require("loong.logo").snacks()   -- snacks.dashboard header
+```
+
+The header colour is the theme's `SnacksDashboardHeader` (cinnabar red, the loong
+signature red).
+
+### Chinese hour
+
+The far right of the statusline shows the current 时辰 — a two-hour traditional
+Chinese time block such as `申时`, always in China time (UTC+8) regardless of your
+system timezone. **On by default, zero config**: when loong loads it swaps
+LazyVim's default clock (icon + `HH:MM`) for the 时辰, or adds one when lualine has no time
+segment. If you set `sections.lualine_z` yourself, yours is respected (set it to
+something else or `{}` to drop the clock).
+
+For the finer `申初` / `申正` form (one hour each):
+
+```lua
+opts = function(_, opts)
+  opts.sections.lualine_z = { require("loong.lualine").clock({ half = true }) }
+  return opts
+end
+```
+
+`offset` overrides the hour offset (default `8`). Plain string:
+`require("loong.clock").shichen_str()`. A 时辰 only changes every two hours, so no
+extra timer is needed.
+
 ## Requirements
 
 - Neovim **0.12+**
@@ -239,26 +286,6 @@ opts = function(_, opts)
   return require("loong.lualine").with_seal(opts)
 end
 ```
-
-## Dashboard logo
-
-loong ships its coiled-dragon (盘龙) ASCII as the **default** logo. When loong
-loads it auto-sets it as the snacks.dashboard `header` (only if snacks is present
-and you haven't set a header yourself) — so with zero config the dragon shows:
-
-```lua
--- nothing to do; loong sets the dragon as the snacks dashboard header
-```
-
-`require("loong.logo")` is there for manual use (custom dashboards, alpha, ...):
-
-```lua
-require("loong.logo").header()   -- plain multi-line string
-require("loong.logo").snacks()   -- snacks.dashboard header
-```
-
-The header colour is the theme's `SnacksDashboardHeader` (cinnabar red, the loong
-signature red).
 
 ## License
 

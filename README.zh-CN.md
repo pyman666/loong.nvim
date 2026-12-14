@@ -3,9 +3,9 @@
 [English](README.md) | **简体中文**
 
 <div align="center">
-  <img src="https://pbs.twimg.com/media/HZYoapSacAAmjYq?format=png&name=large" alt="loong 效果图（一）" width="800" />
+  <img src="https://pbs.twimg.com/media/HZewQZGbwAAH-x_?format=png&name=large" alt="loong 效果图（一）" width="800" />
   <br /><br />
-  <img src="https://pbs.twimg.com/media/HZYobMbakAE4LKb?format=png&name=large" alt="loong 效果图（二）" width="800" />
+  <img src="https://pbs.twimg.com/media/HZewRWTbAAAf9Oh?format=jpg&name=large" alt="loong 效果图（二）" width="800" />
 </div>
 
 <div align="center">

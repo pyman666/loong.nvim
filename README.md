@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/License-MIT-B91C1C?logo=opensourceinitiative&logoColor=white" alt="License: MIT" />
 </div>
 
-A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the saturated vermilion (银朱) is reserved for the cursor and the focused pane's rounded frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with red lighting up only where you focus.
+A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the accent (cinnabar 银朱 by default) lights only the cursor and the focused pane's rounded frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with the accent lighting up only where you focus.
 
 ## Palette
 
@@ -25,7 +25,7 @@ A Neovim colorscheme with a black background and classical Chinese reds. **Red i
 |---|---|---|
 | Background | 墨 (ink) | `#0B0B0D` |
 | Structural border | 暗胭脂 (muted rouge) | `#5E272C` |
-| Accent (cursor / active frame) | 银朱 (vermilion) | `#F43E06` |
+| Accent (cursor / active frame) | 银朱 (vermilion, default) | `#F43E06` |
 | Error | 夕阳红 (sunset red) | `#DE2A18` |
 | Keyword | 绛紫 (dark purple) | `#B06A80` |
 | Number / warning | 琥珀黄 (amber) | `#FEBA07` |
@@ -35,10 +35,13 @@ A Neovim colorscheme with a black background and classical Chinese reds. **Red i
 | Comment | 苍 (pale grey) | `#75878A` |
 | Body text | 缟 (warm white) | `#EDE6DA` |
 
+The accent follows the current Chinese hour (时辰) — see [Accent by 时辰](#accent-by-时辰).
+
 ## Chinese-style elements
 
-Beyond the palette, loong ships two Chinese details by default: the coiled-dragon
-logo on the dashboard, and the Chinese hour (时辰) in the statusline.
+Beyond the palette, loong ships several Chinese details by default: the coiled-dragon
+logo on the dashboard, the Chinese hour (时辰) in the statusline, and an accent that
+follows the Chinese hour.
 
 ### Coiled-dragon logo
 
@@ -81,6 +84,26 @@ end
 `offset` overrides the hour offset (default `8`). Plain string:
 `require("loong.clock").shichen_str()`. A 时辰 only changes every two hours, so no
 extra timer is needed.
+
+### Accent by 时辰
+
+The accent — the cursor and the focused pane's frame — follows the current Chinese
+hour (时辰, UTC+8). **On by default, zero config** (`accent = "shichen"`). Each of the
+twelve 时辰 has its own colour:
+
+| 时辰 | Accent | 时辰 | Accent |
+|---|---|---|---|
+| 子 | 玄青 (indigo) | 午 | 银朱 (cinnabar) |
+| 丑 | 石青 (mineral blue) | 未 | 琥珀 (amber) |
+| 寅 | 青 (cyan) | 申 | 黄栌 (ochre) |
+| 卯 | 竹青 (bamboo green) | 酉 | 檀 (sandalwood) |
+| 辰 | 松花 (pine green) | 戌 | 绛紫 (dark purple) |
+| 巳 | 缃 (light gold) | 亥 | 群青 (ultramarine) |
+
+Only the accent moves: structural borders, diagnostics and syntax colours stay put.
+The colour is checked when loong loads, and again when you return to Neovim or go
+idle, so it follows the current 时辰 without a timer. `:Loong reload` also refreshes
+it. Pin the classic cinnabar with `accent = "cinnabar"` or `:Loong accent cinnabar`.
 
 ## Requirements
 
@@ -133,6 +156,7 @@ require("loong").setup({
   active_border = true,       -- brighter vermilion for the active pane separator
   pane_frame = true,          -- rounded frame around the focused pane (native floats)
   pane_frame_edges = "screen", -- "screen": draw at screen edges too (default, complete frame) | "shared": real window seams only
+  accent = "shichen",         -- accent source: shichen (follow Chinese hour, default) | cinnabar (fixed)
   variant = "default",        -- "default" | "blade" | "paper"
   on_colors = function(c) end, -- tweak the resolved palette before highlights are built
   on_highlights = function(hl, c) end, -- tweak/override highlight definitions
@@ -245,6 +269,7 @@ Runtime tweaks, no restart needed:
 :Loong border lattice|gap|none    border style
 :Loong winborder rounded|...      float border
 :Loong variant default|blade|paper  switch variant
+:Loong accent shichen|cinnabar    accent source (Chinese hour / fixed cinnabar)
 :Loong transparent                toggle transparent background
 :Loong dim_inactive               toggle dimming of inactive windows
 :Loong active_border              toggle active separator highlight

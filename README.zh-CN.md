@@ -18,8 +18,9 @@
 </div>
 
 黑底 + 中国古典红的 Neovim 主题。**红是点睛，不是底色**：正文暖白（缟），
-高饱和的银朱只留给光标和聚焦 pane 的圆角框，结构边框用低饱和的暗胭脂安静退后，
-关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，红只在你聚焦的地方亮一下。
+点睛色（默认银朱）只留给光标和聚焦 pane 的圆角框，随时辰换色；结构边框用低饱和的
+暗胭脂安静退后，关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，点睛色只在你聚焦
+的地方亮一下。
 
 ## 色板
 
@@ -27,7 +28,7 @@
 |---|---|---|
 | 主背景 | 墨 | `#0B0B0D` |
 | 结构边框 | 暗胭脂 | `#5E272C` |
-| 点睛（光标/活动框） | 银朱 | `#F43E06` |
+| 点睛（光标/活动框） | 银朱（默认） | `#F43E06` |
 | 错误 | 夕阳红 | `#DE2A18` |
 | 关键字 | 绛紫 | `#B06A80` |
 | 数字/警告 | 琥珀黄 | `#FEBA07` |
@@ -37,9 +38,12 @@
 | 注释 | 苍 | `#75878A` |
 | 正文 | 缟 | `#EDE6DA` |
 
+点睛色会随当前时辰变化，见[时辰点缀](#时辰点缀)。
+
 ## 中国风元素
 
-除了配色，loong 还默认带两个中国风细节：启动页的盘龙 logo，和状态栏的中国时辰。
+除了配色，loong 还默认带几处中国风细节：启动页的盘龙 logo、状态栏的中国时辰，
+以及随时辰变化的点睛色。
 
 ### 盘龙 logo
 
@@ -77,6 +81,24 @@ end
 
 `offset` 覆盖时区偏移（默认 `8`）。只要字符串：
 `require("loong.clock").shichen_str()`。时辰两小时才变一次，不需要额外定时器。
+
+### 时辰点缀
+
+点睛色（光标 + 聚焦 pane 的框）跟着当前时辰换。**零配置默认开**
+（`accent = "shichen"`），十二时辰各一色：
+
+| 时辰 | 点缀色 | 时辰 | 点缀色 |
+|---|---|---|---|
+| 子 | 玄青 | 午 | 银朱 |
+| 丑 | 石青 | 未 | 琥珀 |
+| 寅 | 青 | 申 | 黄栌 |
+| 卯 | 竹青 | 酉 | 檀 |
+| 辰 | 松花 | 戌 | 绛紫 |
+| 巳 | 缃 | 亥 | 群青 |
+
+只换点睛色，结构边框、diagnostics、语法色都不动。颜色在加载时按中国时区（UTC+8）
+取当前时辰，切回 Neovim 或空闲时自动检查，跨档才换（无定时器）；`:Loong reload`
+也会重取。想固定银朱：`accent = "cinnabar"` 或 `:Loong accent cinnabar`。
 
 ## 要求
 
@@ -127,6 +149,7 @@ require("loong").setup({
   active_border = true,       -- 活动 pane 分隔线用更亮的银朱
   pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
   pane_frame_edges = "screen", -- "screen" 贴屏幕边也画（默认，框完整）| "shared" 只画窗间分隔线
+  accent = "shichen",         -- 点缀色来源：shichen（随时辰，默认）| cinnabar（固定银朱）
   variant = "default",        -- "default" | "blade" | "paper"
   on_colors = function(c) end,        -- 在高亮生成前改生效色板
   on_highlights = function(hl, c) end, -- 改/覆盖高亮组
@@ -230,6 +253,7 @@ nvim --headless --clean --cmd "set rtp+=." \
 :Loong border lattice|gap|none   边框样式
 :Loong winborder rounded|...     浮窗边框
 :Loong variant default|blade|paper 切换变体
+:Loong accent shichen|cinnabar   切换点缀色来源（时辰 / 固定银朱）
 :Loong transparent               翻转透明背景
 :Loong dim_inactive              翻转非活动压暗
 :Loong active_border             翻转活动分隔线高亮

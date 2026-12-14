@@ -54,6 +54,10 @@ local M = {
   diff_text = "#2A3A4A",
 }
 
+-- 时辰点缀色：默认午时为银朱；`:Loong accent` 只覆盖它和 border_active（光标 / 活动框），
+-- logo、印章、错误红等语义色不动。
+M.accent = M.red_bright
+
 -- terminal_color_0..15
 M.terminal = {
   M.bg, -- 0 黑（墨）

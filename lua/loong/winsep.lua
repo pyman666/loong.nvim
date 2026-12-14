@@ -27,9 +27,15 @@ local state = {
   edges = "shared", -- "shared" | "screen"
 }
 
---- 高亮组：聚焦 pane 边框用银朱点睛
+--- 高亮组：聚焦 pane 边框用点缀色
 local function set_hl(palette)
   vim.api.nvim_set_hl(0, "LoongPaneFrame", { fg = palette.border_active })
+end
+
+--- 只更新 pane_frame 高亮（时辰换色时用）。
+---@param palette table
+function M.set_hl(palette)
+  set_hl(palette)
 end
 
 --- 取（或建）4 个 scratch buffer

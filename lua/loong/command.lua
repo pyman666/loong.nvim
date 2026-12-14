@@ -10,6 +10,7 @@ end
 
 local BORDER_VALUES = { "lattice", "gap", "none" }
 local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
+local ACCENT_VALUES = { "shichen", "cinnabar" }
 
 --- 变体名从 definitions 读取，新增变体无需改命令。
 local function variant_values()
@@ -79,6 +80,16 @@ local handlers = {
     toggle("active_border", "active_border")
   end,
 
+  accent = function(arg)
+    if not vim.tbl_contains(ACCENT_VALUES, arg) then
+      vim.notify("loong: accent 取值 shichen | cinnabar", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("accent", arg)
+    reload()
+    vim.notify("loong: accent = " .. arg, vim.log.levels.INFO)
+  end,
+
   italic_comments = function()
     toggle("italic_comments", "italic_comments")
   end,
@@ -112,7 +123,7 @@ local handlers = {
     local c = require("loong").opts()
     local lines = { "# loong config" }
     for _, k in ipairs({
-      "variant", "border", "winborder", "transparent", "dim_inactive",
+      "variant", "accent", "border", "winborder", "transparent", "dim_inactive",
       "active_border", "pane_frame", "pane_frame_edges",
       "italic_comments", "bold_keywords", "terminal_colors",
     }) do
@@ -146,6 +157,9 @@ function M.complete(_, arg)
   end
   if sub == "variant" then
     return complete_list(variant_values(), val or "")
+  end
+  if sub == "accent" then
+    return complete_list(ACCENT_VALUES, val or "")
   end
   return {}
 end

@@ -91,6 +91,58 @@ M.definitions = {
   },
 }
 
+--- 十二时辰的点缀色（只换光标 / 活动 pane 框）。
+--- 顺序 0=子 … 11=亥，与 `loong.clock` 一致；取当前变体自己的语义色。
+M.shichen_accents = {
+  "blue_deep", -- 子：玄青
+  "info", -- 丑：石青
+  "cyan", -- 寅：青
+  "green", -- 卯：竹青
+  "green_bright", -- 辰：松花
+  "gold", -- 巳：缃
+  "red_bright", -- 午：银朱
+  "amber", -- 未：琥珀
+  "ochre", -- 申：黄栌
+  "rose", -- 酉：檀
+  "purple", -- 戌：绛紫
+  "blue", -- 亥：群青
+}
+
+--- 取某个时辰的点缀色 key。`mode = "cinnabar"` 时固定银朱。
+---@param mode? string "shichen"（默认）| "cinnabar"
+---@param index? integer 0=子 … 11=亥
+---@return string
+function M.accent_key(mode, index)
+  if mode == "cinnabar" then
+    return "red_bright"
+  end
+  return M.shichen_accents[(index or 0) % 12 + 1] or "red_bright"
+end
+
+--- 把点缀色叠加到 palette（原地修改）：accent / border_active。
+--- 午（银朱）用各变体自己的 border_active（保持旧观感）；其他时辰两者同色。
+--- `base_border` 是变体原本的 border_active：跨时辰局部刷新时靠它还原，
+--- 否则从别的时辰切回午时会残留上一个时辰的框色。
+---@param palette table
+---@param mode? string
+---@param index? integer
+---@param base_border? string
+---@return table
+function M.apply_accent(palette, mode, index, base_border)
+  local key = M.accent_key(mode, index)
+  local accent = palette[key] or palette.red_bright
+  if not accent then
+    return palette
+  end
+  palette.accent = accent
+  if key ~= "red_bright" then
+    palette.border_active = accent
+  elseif base_border then
+    palette.border_active = base_border
+  end
+  return palette
+end
+
 --- 计算某个变体最终的 palette + config
 ---@param name? string
 ---@return table palette
@@ -143,6 +195,8 @@ function M.resolve(name)
       palette.fg, -- 15 亮白
     }
   end
+  -- 时辰点缀（accent / border_active）不在这里叠加：它要等 on_colors 之后再算，
+  -- 由 `require("loong").load()` 调 `M.apply_accent()` 应用，terminal 的亮红不受影响。
   return palette, opts
 end
 

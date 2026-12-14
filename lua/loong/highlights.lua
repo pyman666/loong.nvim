@@ -58,8 +58,8 @@ function M.apply(opts, palette)
     FloatTitle = { fg = p.gold, bg = p.surface, bold = true },
     FloatFooter = { fg = p.muted, bg = p.surface },
 
-    -- 银朱点睛处 #1：光标
-    Cursor = { fg = p.bg, bg = p.red_bright },
+    -- 点睛处 #1：光标（accent 随时辰，默认午时同银朱）
+    Cursor = { fg = p.bg, bg = p.accent },
     lCursor = { link = "Cursor" },
     CursorIM = { link = "Cursor" },
     TermCursor = { link = "Cursor" },
@@ -818,6 +818,12 @@ function M.apply(opts, palette)
     end
   end
   set(groups)
+end
+
+--- 时辰换色时只更新光标高亮（其余组不动）。
+---@param palette table
+function M.set_accent(palette)
+  vim.api.nvim_set_hl(0, "Cursor", { fg = palette.bg, bg = palette.accent })
 end
 
 return M

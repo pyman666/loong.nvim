@@ -35,6 +35,21 @@ function M.of_hour(hour, half)
   return name .. "时"
 end
 
+--- 小时 → 时辰下标（0=子 … 11=亥）。纯函数，方便测试。
+---@param hour integer 0-23
+---@return integer 0..11
+function M.index_of_hour(hour)
+  return index_of(hour % 24)
+end
+
+--- 当前时辰下标（0=子 … 11=亥），按中国时区或指定偏移计算。
+---@param opts? { offset?: integer }
+---@return integer 0..11
+function M.index(opts)
+  opts = opts or {}
+  return index_of(wall_clock(opts.offset or 8).hour)
+end
+
 --- 当前时辰字符串，例如「申时」或「申初」。
 ---@param opts? { offset?: integer, half?: boolean }
 ---@return string

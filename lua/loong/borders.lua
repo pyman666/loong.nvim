@@ -175,6 +175,18 @@ local function setup_autocmd()
   )
 end
 
+--- 只更新活动 pane 分隔线高亮（时辰换色时用，不动 fillchars / autocmd）。
+---@param palette? table
+---@param opts? table
+function M.set_active(palette, opts)
+  local p = palette or require("loong.palette")
+  opts = opts or current or {}
+  vim.api.nvim_set_hl(0, ACTIVE_GROUP, {
+    fg = p.border_active,
+    bg = opts.transparent and "NONE" or p.bg,
+  })
+end
+
 function M.apply(opts, palette)
   opts = opts or {}
   local p = palette or base_palette
@@ -199,11 +211,8 @@ function M.apply(opts, palette)
   end
   vim.api.nvim_set_hl(0, "VertSplit", { link = "WinSeparator" })
 
-  -- 活动 pane 用更亮的银朱边框
-  vim.api.nvim_set_hl(0, ACTIVE_GROUP, {
-    fg = p.border_active,
-    bg = opts.transparent and "NONE" or p.bg,
-  })
+  -- 活动 pane 用更亮的点缀色
+  M.set_active(p, opts)
 
   setup_autocmd()
   -- 首次加载时立即应用一次

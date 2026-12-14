@@ -71,12 +71,28 @@ function M.clock(opts)
   return require("loong.clock").shichen(opts)
 end
 
+--- 原始 mode → 印章字。`nvim_get_mode().mode` 会返回多字符组合：终端插入是 "t"、
+--- 终端 normal 是 "nt"，操作符等待是 "no"/"nov"，可视块是 "\22s"，替换是 "Rc"/"Rv"。
+--- 直接查表会漏成原始字母（如「nt」），所以先按模式族归一：`n` 开头的统一当
+--- normal（和 lualine 把 nt 显示成 NORMAL 一致），其余取首字母再查一次表。
+---@param mode string
+---@return string
+local function seal_of(mode)
+  if SEAL[mode] then
+    return SEAL[mode]
+  end
+  if mode:sub(1, 1) == "n" then
+    return SEAL.n
+  end
+  return SEAL[mode:sub(1, 1)] or mode
+end
+
 --- lualine 组件：印章式 mode 段。用法 `lualine_a = { require("loong.lualine").mode_seal() }`。
 ---@return function
 function M.mode_seal()
   return function()
     local mode = vim.api.nvim_get_mode().mode
-    return " " .. (SEAL[mode] or mode) .. " "
+    return " " .. seal_of(mode) .. " "
   end
 end
 

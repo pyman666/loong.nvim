@@ -18,7 +18,7 @@
 </div>
 
 黑底 + 中国古典红的 Neovim 主题。**红是点睛，不是底色**：正文暖白（缟），
-点睛色（默认银朱）只留给光标和聚焦 pane 的圆角框，随时辰换色；结构边框用低饱和的
+点睛色（默认银朱）只留给光标和聚焦 pane 的框，随时辰换色；结构边框用低饱和的
 暗胭脂安静退后，关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，点睛色只在你聚焦
 的地方亮一下。
 
@@ -162,10 +162,11 @@ require("loong").setup({
 
 两种观感，可同时开：
 
-- **`border = "lattice"`**（原生）：split 之间画红色盒线（`┃ ━ ╋`），是两窗之间
-  的**分隔线**。Neovim 的 split 固定只有 1 格，做不出完整矩形。
+- **`border = "meander"`**（默认，原生）：split 之间画双线回纹盒线（`║ ═ ╬`），是两窗之间
+  的**分隔线**；`"lattice"` 为单线盒线（`┃ ━ ╋`）。Neovim 的 split 固定只有 1 格，做不出完整矩形。
 - **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  沿**聚焦 pane** 画一圈圆角框（银朱）。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
+  沿**聚焦 pane** 画一圈框（银朱）。`frame_corner = "meander"`（默认）用 `╔╗╚╝` 回纹角，
+  `"round"` 用 `╭╮╰╯` 圆角。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
   保证框完整可见（贴边那一侧会落在最外一圈 gutter/内容上）；改成 `"shared"` 则只画
   真实窗间分隔线、贴屏幕边不画（更克制但框可能不完整）。screen 模式下底边没有
   空行可用时（落到全局 statusline / 命令行上）会收进 pane 自己的最后一行：整条边
@@ -179,7 +180,8 @@ require("loong").setup({
 
 | 值 | 效果 |
 |---|---|
-| `"lattice"`（默认） | `┃ ━ ┫ ┣ ┻ ┳ ╋` 红色盒线，split 拐角相连 |
+| `"meander"`（默认） | `║ ═ ╠ ╣ ╩ ╦ ╬` 双线回纹盒线，split 拐角相连 |
+| `"lattice"` | `┃ ━ ┫ ┣ ┻ ┳ ╋` 单线盒线，split 拐角相连 |
 | `"gap"` | 分隔格用空格 + 暗胭脂背景，视觉上是一条暗红留白 |
 | `"none"` | 不覆盖 `fillchars`（切回时还原主题改过的分隔字符），分隔线仍使用主题色 |
 
@@ -250,19 +252,20 @@ nvim --headless --clean --cmd "set rtp+=." \
 运行时调整，无需重启：
 
 ```
-:Loong border lattice|gap|none   边框样式
-:Loong winborder rounded|...     浮窗边框
-:Loong variant default|blade|paper 切换变体
-:Loong accent shichen|cinnabar   切换点缀色来源（时辰 / 固定银朱）
-:Loong transparent               翻转透明背景
-:Loong dim_inactive              翻转非活动压暗
-:Loong active_border             翻转活动分隔线高亮
-:Loong pane_frame                翻转聚焦 pane 矩形框
-:Loong italic_comments           翻转斜体注释
-:Loong bold_keywords             翻转关键字加粗
-:Loong terminal_colors           翻转 terminal 16 色
-:Loong reload                    重新加载主题
-:Loong info                      查看当前配置
+:Loong border meander|lattice|gap|none  边框样式
+:Loong winborder rounded|...            浮窗边框
+:Loong frame_corner meander|round       pane 框四角
+:Loong variant default|blade|paper      切换变体
+:Loong accent shichen|cinnabar          点缀色来源（时辰 / 固定银朱）
+:Loong transparent                      翻转透明背景
+:Loong dim_inactive                     翻转非活动压暗
+:Loong active_border                    翻转活动分隔线高亮
+:Loong pane_frame                       翻转聚焦 pane 矩形框
+:Loong italic_comments                  翻转斜体注释
+:Loong bold_keywords                    翻转关键字加粗
+:Loong terminal_colors                  翻转 terminal 16 色
+:Loong reload                           重新加载主题
+:Loong info                             查看当前配置
 ```
 
 都支持 `<TAB>` 补全。`:Loong` 的修改是运行时的，想持久化请写进 `setup()`。

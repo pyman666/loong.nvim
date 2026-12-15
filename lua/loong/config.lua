@@ -3,7 +3,7 @@ local M = {}
 
 M.defaults = {
   transparent = false, -- true: Normal bg = NONE
-  border = "lattice", -- "lattice" | "gap" | "none"
+  border = "meander", -- "meander" | "lattice" | "gap" | "none"
   winborder = "rounded", -- 浮窗边框：none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
@@ -15,6 +15,7 @@ M.defaults = {
   active_border = true, -- 活动 pane 边框用更亮的银朱（winhighlight 实现）
   pane_frame = true, -- 沿聚焦 pane 画圆角框（原生浮窗实现）
   pane_frame_edges = "screen", -- "screen"（贴屏幕边也画，默认，保证框可见）| "shared"（只画窗间分隔线）
+  frame_corner = "meander", -- pane_frame 四角：meander（╔╗╚╝）| round（╭╮╰╯）
   accent = "shichen", -- 点缀色来源：shichen（随时辰，默认）| cinnabar（固定银朱）
   variant = "default", -- "default" | "blade" | "paper"
 }

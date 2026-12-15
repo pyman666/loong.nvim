@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/License-MIT-B91C1C?logo=opensourceinitiative&logoColor=white" alt="License: MIT" />
 </div>
 
-A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the accent (cinnabar 银朱 by default) lights only the cursor and the focused pane's rounded frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with the accent lighting up only where you focus.
+A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the accent (cinnabar 银朱 by default) lights only the cursor and the focused pane frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with the accent lighting up only where you focus.
 
 ## Palette
 
@@ -141,7 +141,7 @@ LazyVim: drop the spec above into `lua/plugins/` and point
 ```lua
 require("loong").setup({
   transparent = false,        -- true: Normal bg = NONE
-  border = "lattice",         -- "lattice" | "gap" | "none"
+  border = "meander",         -- "meander" | "lattice" | "gap" | "none"
   winborder = "rounded",      -- float border: none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
@@ -154,8 +154,9 @@ require("loong").setup({
   terminal_colors = true,     -- populate terminal_color_0..15
   dim_inactive = true,        -- dim inactive window backgrounds
   active_border = true,       -- brighter vermilion for the active pane separator
-  pane_frame = true,          -- rounded frame around the focused pane (native floats)
+  pane_frame = true,          -- frame around the focused pane (native floats)
   pane_frame_edges = "screen", -- "screen": draw at screen edges too (default, complete frame) | "shared": real window seams only
+  frame_corner = "meander",   -- pane frame corners: "meander" (╔╗╚╝) | "round" (╭╮╰╯)
   accent = "shichen",         -- accent source: shichen (follow Chinese hour, default) | cinnabar (fixed)
   variant = "default",        -- "default" | "blade" | "paper"
   on_colors = function(c) end, -- tweak the resolved palette before highlights are built
@@ -169,12 +170,13 @@ See `:help loong` for the full documentation.
 
 Two looks, usable together:
 
-- **`border = "lattice"`** (native): red box lines (`┃ ━ ╋`) between splits — a
-  **separator** between two windows. A Neovim split is always exactly one cell, so it
-  cannot form a complete rectangle.
+- **`border = "meander"`** (default, native): double-line box drawing (`║ ═ ╬`) between
+  splits — a **separator** between two windows. `"lattice"` uses single-line box drawing
+  (`┃ ━ ╋`). A Neovim split is always exactly one cell, so it cannot form a complete rectangle.
 - **`pane_frame = true`** (default): borrows from colorful-winsep.nvim, using
-  `nvim_open_win` to draw a rounded frame around the **focused pane** (vermilion). With
-  the default `pane_frame_edges = "screen"`, the frame is drawn at screen edges too, so
+  `nvim_open_win` to draw a frame around the **focused pane** (vermilion).
+  `frame_corner = "meander"` (default) uses `╔╗╚╝` corners; `"round"` uses `╭╮╰╯`.
+  With the default `pane_frame_edges = "screen"`, the frame is drawn at screen edges too, so
   it is always complete (that side lands on the outermost gutter/content); `"shared"`
   draws only real window seams and skips screen edges (more restrained, but the frame
   may be incomplete). In `screen` mode, when the bottom edge has no free row (it would
@@ -190,7 +192,8 @@ Toggle at runtime with `:Loong pane_frame`.
 
 | Value | Effect |
 |---|---|
-| `"lattice"` (default) | Red box lines `┃ ━ ┫ ┣ ┻ ┳ ╋`; split corners join up |
+| `"meander"` (default) | Double-line box drawing `║ ═ ╠ ╣ ╩ ╦ ╬`; split corners join up |
+| `"lattice"` | Single-line box drawing `┃ ━ ┫ ┣ ┻ ┳ ╋`; split corners join up |
 | `"gap"` | The separator cell uses a space plus a muted rouge background, reading as a dark-red gutter |
 | `"none"` | Leaves `fillchars` untouched (restores the separator glyphs the theme changed when switching back); separators still use theme colors |
 
@@ -266,19 +269,20 @@ nvim --headless --clean --cmd "set rtp+=." \
 Runtime tweaks, no restart needed:
 
 ```
-:Loong border lattice|gap|none    border style
-:Loong winborder rounded|...      float border
-:Loong variant default|blade|paper  switch variant
-:Loong accent shichen|cinnabar    accent source (Chinese hour / fixed cinnabar)
-:Loong transparent                toggle transparent background
-:Loong dim_inactive               toggle dimming of inactive windows
-:Loong active_border              toggle active separator highlight
-:Loong pane_frame                 toggle the focused-pane frame
-:Loong italic_comments            toggle italic comments
-:Loong bold_keywords              toggle bold keywords
-:Loong terminal_colors            toggle terminal 16 colors
-:Loong reload                     reload the colorscheme
-:Loong info                       show current configuration
+:Loong border meander|lattice|gap|none  border style
+:Loong winborder rounded|...            float border
+:Loong frame_corner meander|round       focused-pane frame corners
+:Loong variant default|blade|paper      switch variant
+:Loong accent shichen|cinnabar          accent source (Chinese hour / fixed cinnabar)
+:Loong transparent                      toggle transparent background
+:Loong dim_inactive                     toggle dimming of inactive windows
+:Loong active_border                    toggle active separator highlight
+:Loong pane_frame                       toggle the focused-pane frame
+:Loong italic_comments                  toggle italic comments
+:Loong bold_keywords                    toggle bold keywords
+:Loong terminal_colors                  toggle terminal 16 colors
+:Loong reload                           reload the colorscheme
+:Loong info                             show current configuration
 ```
 
 All commands support `<TAB>` completion. `:Loong` changes are runtime-only; write them

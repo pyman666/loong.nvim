@@ -15,7 +15,11 @@
 
 local M = {}
 
-local C = { tl = "╭", tr = "╮", bl = "╰", br = "╯", h = "─", v = "│" }
+local CORNERS = {
+  round = { tl = "╭", tr = "╮", bl = "╰", br = "╯", h = "─", v = "│" },
+  -- 回纹角：方正双线角 + 单线边，角才显眼（全双线会像两层矩形）
+  meander = { tl = "╔", tr = "╗", bl = "╚", br = "╝", h = "─", v = "│" },
+}
 local EDGES = { "up", "down", "left", "right" }
 
 local state = {
@@ -25,7 +29,12 @@ local state = {
   enabled = true,
   palette = nil,
   edges = "shared", -- "shared" | "screen"
+  corner = "meander",
 }
+
+local function chars()
+  return CORNERS[state.corner] or CORNERS.meander
+end
 
 --- 高亮组：聚焦 pane 边框用点缀色
 local function set_hl(palette)
@@ -208,24 +217,25 @@ local function layout()
     return nil
   end
 
+  local c = chars()
   local function horiz(drow, lcorner, rcorner)
     if span == 1 then
-      return { row = drow, col = x1, w = 1, h = 1, text = C.h }
+      return { row = drow, col = x1, w = 1, h = 1, text = c.h }
     end
     local t = {}
-    t[1] = left and lcorner or C.h
+    t[1] = left and lcorner or c.h
     for _ = 2, span - 1 do
-      t[#t + 1] = C.h
+      t[#t + 1] = c.h
     end
-    t[#t + 1] = right and rcorner or C.h
+    t[#t + 1] = right and rcorner or c.h
     return { row = drow, col = x1, w = span, h = 1, text = table.concat(t) }
   end
 
   if top then
-    out.up = horiz(top, C.tl, C.tr)
+    out.up = horiz(top, c.tl, c.tr)
   end
   if bottom then
-    out.down = horiz(bottom, C.bl, C.br)
+    out.down = horiz(bottom, c.bl, c.br)
   end
 
   -- 竖边填在两条横线之间（不含角，角由横线承担）
@@ -235,7 +245,7 @@ local function layout()
   if vspan >= 1 and (left or right) then
     local t = {}
     for _ = 1, vspan do
-      t[#t + 1] = C.v
+      t[#t + 1] = c.v
     end
     local text = table.concat(t, "\n")
     if left then
@@ -337,6 +347,12 @@ function M.setup(opts, palette)
   opts = opts or {}
   state.palette = palette or state.palette
   state.edges = opts.pane_frame_edges == "screen" and "screen" or "shared"
+  local corner = opts.frame_corner or "meander"
+  if not CORNERS[corner] then
+    corner = "meander"
+  end
+  local corner_changed = state.corner ~= corner
+  state.corner = corner
   state.enabled = opts.pane_frame ~= false
   if state.palette then
     set_hl(state.palette)
@@ -344,6 +360,9 @@ function M.setup(opts, palette)
 
   local group = vim.api.nvim_create_augroup("LoongPaneFrame", { clear = true })
   if state.enabled then
+    if corner_changed then
+      state.text = {}
+    end
     vim.api.nvim_create_autocmd(
       { "WinEnter", "WinNew", "WinClosed", "WinResized", "VimResized", "TabEnter", "VimEnter" },
       {

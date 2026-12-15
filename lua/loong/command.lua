@@ -8,8 +8,9 @@ local function reload()
   require("loong").load({ variant = require("loong").active() })
 end
 
-local BORDER_VALUES = { "lattice", "gap", "none" }
+local BORDER_VALUES = { "lattice", "meander", "gap", "none" }
 local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
+local FRAME_CORNER_VALUES = { "round", "meander" }
 local ACCENT_VALUES = { "shichen", "cinnabar" }
 
 --- 变体名从 definitions 读取，新增变体无需改命令。
@@ -45,11 +46,21 @@ end
 local handlers = {
   border = function(arg)
     if not vim.tbl_contains(BORDER_VALUES, arg) then
-      vim.notify("loong: border 取值 lattice | gap | none", vim.log.levels.WARN)
+      vim.notify("loong: border 取值 lattice | meander | gap | none", vim.log.levels.WARN)
       return
     end
     cfg.set("border", arg)
     reload()
+  end,
+
+  frame_corner = function(arg)
+    if not vim.tbl_contains(FRAME_CORNER_VALUES, arg) then
+      vim.notify("loong: frame_corner 取值 round | meander", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("frame_corner", arg)
+    reload()
+    vim.notify("loong: frame_corner = " .. arg, vim.log.levels.INFO)
   end,
 
   winborder = function(arg)
@@ -124,7 +135,7 @@ local handlers = {
     local lines = { "# loong config" }
     for _, k in ipairs({
       "variant", "accent", "border", "winborder", "transparent", "dim_inactive",
-      "active_border", "pane_frame", "pane_frame_edges",
+      "active_border", "pane_frame", "pane_frame_edges", "frame_corner",
       "italic_comments", "bold_keywords", "terminal_colors",
     }) do
       lines[#lines + 1] = ("%s = %s"):format(k, tostring(c[k]))
@@ -160,6 +171,9 @@ function M.complete(_, arg)
   end
   if sub == "accent" then
     return complete_list(ACCENT_VALUES, val or "")
+  end
+  if sub == "frame_corner" then
+    return complete_list(FRAME_CORNER_VALUES, val or "")
   end
   return {}
 end

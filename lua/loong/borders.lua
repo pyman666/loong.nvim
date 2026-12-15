@@ -14,6 +14,17 @@ local LATTICE = {
   verthoriz = "╋",
 }
 
+-- 回纹：双线方正，角与交汇更像回纹边框
+local MEANDER = {
+  vert = "║",
+  vertleft = "╣",
+  vertright = "╠",
+  horiz = "═",
+  horizup = "╩",
+  horizdown = "╦",
+  verthoriz = "╬",
+}
+
 -- 留白风格：分隔格用空格，靠背景色形成「gap」
 local GAP = {
   vert = " ",
@@ -193,11 +204,15 @@ function M.apply(opts, palette)
   current = opts
   vim.o.winborder = opts.winborder or "rounded"
 
-  local style = opts.border or "lattice"
+  local style = opts.border or "meander"
   if style == "none" then
     restore_fillchars()
+  elseif style == "gap" then
+    apply_fillchars(GAP)
+  elseif style == "meander" then
+    apply_fillchars(MEANDER)
   else
-    apply_fillchars(style == "gap" and GAP or LATTICE)
+    apply_fillchars(LATTICE)
   end
 
   if style == "gap" then

@@ -22,10 +22,10 @@ CONTENTS                                            *loong-contents*
 loong（龙）是一个黑底、中国古典红的 Neovim 主题。
 
 设计原则：红是点睛，不是底色。正文保持暖白（缟）；高饱和的银朱只留给光标
-和聚焦 pane 的圆角框；结构边框用低饱和的暗胭脂，安静退到背景；关键字走绛紫，
+和聚焦 pane 的框；结构边框用低饱和的暗胭脂，安静退到背景；关键字走绛紫，
 把红让给错误；青、蓝、金、绿各自承担语义（diagnostics / diff），保证可读。
 
-聚焦 pane 的圆角矩形框、克制的中国古典色语法高亮、盘龙 logo 是三个视觉锚点。
+聚焦 pane 的回纹框、克制的中国古典色语法高亮、盘龙 logo 是三个视觉锚点。
 
 设计说明见 README，完整色板（唯一色源）见 lua/loong/palette.lua。
 
@@ -64,7 +64,7 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
 `require("loong").setup({ ... })` 会保存配置并自动应用配色。 >lua
     require("loong").setup({
       transparent = false,     -- true: Normal 背景设为 NONE
-      border = "lattice",      -- 见 |loong-border|
+      border = "meander",      -- 见 |loong-border|
       winborder = "rounded",   -- none/single/double/rounded/solid/shadow
       italic_comments = true,  -- 注释斜体
       bold_keywords = false,   -- 关键字加粗
@@ -77,8 +77,9 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
       terminal_colors = true,  -- 写入 terminal_color_0..15
       dim_inactive = true,     -- 非活动窗口背景压暗
       active_border = true,    -- 活动 pane 分隔线用更亮的银朱
-      pane_frame = true,       -- 给聚焦 pane 画一圈圆角矩形
+      pane_frame = true,       -- 给聚焦 pane 画一圈框
       pane_frame_edges = "screen", -- screen 贴屏幕边画；shared 只画窗间线
+      frame_corner = "meander", -- pane 框四角：meander（╔╗╚╝）| round
       accent = "shichen",      -- 点缀色来源，见 |loong-config-accent|
       variant = "default",     -- 见 |loong-variants|
       on_colors = function(c) end,         -- 改生效色板（高亮生成前）
@@ -101,10 +102,10 @@ active_border ~
 
                                               *loong-config-pane_frame*
 pane_frame ~
-    true（默认）时沿聚焦 pane 画圆角框（银朱）。借鉴
-    colorful-winsep.nvim：用 |nvim_open_win| 开若干 relative="editor" 的
-    透明浮窗（style=minimal / border=none / focusable=false / mouse=false），
-    在 scratch buffer 里填 box-drawing 字符围成框。原生实现，无外部依赖。
+    true（默认）时沿聚焦 pane 画框（银朱）。借鉴 colorful-winsep.nvim：用
+    |nvim_open_win| 开若干 relative="editor" 的透明浮窗（style=minimal /
+    border=none / focusable=false / mouse=false），在 scratch buffer 里填
+    box-drawing 字符围成框。原生实现，无外部依赖。frame_corner 见下。
 
     默认 `pane_frame_edges = "screen"`：贴屏幕边缘也画，保证聚焦 pane 的框
     完整可见（贴边那一侧会落在最外一圈 gutter / 内容上）。设成 `"shared"`
@@ -117,9 +118,15 @@ pane_frame ~
     注意浮窗本身不算 pane：只有真实窗口时才画框，打开 hover /
     notify 等浮窗不会触发或残留边框。`:Loong pane_frame` 可开关。
 
-    注意区别：|loong-border| 的 lattice 是两窗之间的「分隔线」（Neovim split
-    固定 1 格，做不出完整矩形）；pane_frame 才是「聚焦 pane 一圈框」。
-    两者可同时开。只要一个窗口时不画框。
+    注意区别：|loong-border| 的 meander/lattice 是两窗之间的「分隔线」
+    （Neovim split 固定 1 格，做不出完整矩形）；pane_frame 才是「聚焦 pane
+    一圈框」。两者可同时开。只要一个窗口时不画框。
+
+                                              *loong-config-frame_corner*
+frame_corner ~
+    pane_frame 的四角字形：
+        "meander"（默认）  ╔╗╚╝（回纹角）
+        "round"           ╭╮╰╯（圆角）
 
                                               *loong-config-pane_frame_edges*
 pane_frame_edges ~
@@ -146,8 +153,8 @@ accent ~
 
 |border| 取值：
 
-    "lattice"（默认）  `┃ ━ ┫ ┣ ┻ ┳ ╋` 红色盒线，split 拐角相连，
-                      画出带拐角的 pane 网格，最接近平铺窗口的边框感。
+    "meander"（默认）  `║ ═ ╠ ╣ ╩ ╦ ╬` 双线回纹盒线，split 拐角相连。
+    "lattice"         `┃ ━ ┫ ┣ ┻ ┳ ╋` 单线盒线，split 拐角相连。
     "gap"             分隔格用空格 + 暗胭脂背景，视觉上是一条暗红留白。
     "none"            不覆盖 |fillchars|（切回 none 时还原改过的分隔字符），
                       分隔线仍使用主题的红/暗色。
@@ -157,8 +164,8 @@ accent ~
 v1 不做。
 
 分隔线 vs 矩形框 ~
-    lattice / gap 画的是两窗之间的「分隔线」。想要「聚焦 pane 一圈完整的
-    圆角矩形」，用 |loong-config-pane_frame|（默认开）。两者可同时开；
+    meander / lattice / gap 画的是两窗之间的「分隔线」。想要「聚焦 pane
+    一圈完整的框」，用 |loong-config-pane_frame|（默认开）。两者可同时开；
     只想用矩形框：`border = "none"` + `pane_frame = true`。
 
 ==============================================================================

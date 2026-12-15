@@ -94,18 +94,18 @@ M.definitions = {
 --- 十二时辰的点缀色（只换光标 / 活动 pane 框）。
 --- 顺序 0=子 … 11=亥，与 `loong.clock` 一致；取当前变体自己的语义色。
 M.shichen_accents = {
-  "blue_deep", -- 子：玄青
-  "info", -- 丑：石青
-  "cyan", -- 寅：青
-  "green", -- 卯：竹青
-  "green_bright", -- 辰：松花
-  "gold", -- 巳：缃
+  "blue_deep", -- 子：深蓝
+  "cyan", -- 丑：碧青
+  "green_bright", -- 寅：柳绿
+  "amber", -- 卯：琥珀
+  "info", -- 辰：湖蓝
+  "orange", -- 巳：朱橙
   "red_bright", -- 午：银朱
-  "amber", -- 未：琥珀
-  "ochre", -- 申：黄栌
-  "rose", -- 酉：檀
-  "purple", -- 戌：绛紫
-  "blue", -- 亥：群青
+  "gold", -- 未：明黄
+  "blue", -- 申：群青
+  "rose", -- 酉：胭脂
+  "purple", -- 戌：紫
+  "green", -- 亥：竹青
 }
 
 --- 取某个时辰的点缀色 key。`mode = "cinnabar"` 时固定银朱。

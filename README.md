@@ -92,13 +92,13 @@ hour (时辰, UTC+8). **On by default, zero config** (`accent = "shichen"`). Eac
 twelve 时辰 has its own colour:
 
 | 时辰 | Accent | 时辰 | Accent |
-|---|---|---|---|
-| 子 | 玄青 (indigo) | 午 | 银朱 (cinnabar) |
-| 丑 | 石青 (mineral blue) | 未 | 琥珀 (amber) |
-| 寅 | 青 (cyan) | 申 | 黄栌 (ochre) |
-| 卯 | 竹青 (bamboo green) | 酉 | 檀 (sandalwood) |
-| 辰 | 松花 (pine green) | 戌 | 绛紫 (dark purple) |
-| 巳 | 缃 (light gold) | 亥 | 群青 (ultramarine) |
+| :--- | :----- | :--- | :----- |
+| 子   | Deep blue        | 午 | Cinnabar |
+| 丑   | Teal             | 未 | Bright gold |
+| 寅   | Willow green     | 申 | Azure |
+| 卯   | Amber            | 酉 | Rose |
+| 辰   | Lake blue        | 戌 | Purple |
+| 巳   | Vermilion orange | 亥 | Bamboo green |
 
 Only the accent moves: structural borders, diagnostics and syntax colours stay put.
 The colour is checked when loong loads, and again when you return to Neovim or go

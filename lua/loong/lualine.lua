@@ -62,13 +62,25 @@ local SEAL = {
   t = "擇", -- terminal
 }
 
---- lualine 组件：中国时辰（如「申时」），UTC+8，与系统时区无关。
---- 只是 `require("loong.clock").shichen()` 的便捷入口。
+--- lualine 组件：中国时辰（如「申時」），UTC+8，与系统时区无关。
+--- 背景随当前点缀色（accent / 时辰）变化，文字保持默认前景色；印章仍按模式变色。
 --- 用法 `lualine_z = { require("loong.lualine").clock() }`。
 ---@param opts? { offset?: integer, half?: boolean }
----@return fun(): string
+---@return table
 function M.clock(opts)
-  return require("loong.clock").shichen(opts)
+  local fn = require("loong.clock").shichen(opts)
+  return {
+    fn,
+    color = function()
+      local ok, colors = pcall(require, "loong.colors")
+      if not ok then
+        return nil
+      end
+      local p = colors.get()
+      return { fg = p.bg, bg = p.accent or p.red_bright, gui = "bold" }
+    end,
+    __loong_clock = true,
+  }
 end
 
 --- 原始 mode → 印章字。`nvim_get_mode().mode` 会返回多字符组合：终端插入是 "t"、
@@ -142,6 +154,20 @@ local function is_lazyvim_clock(comp)
   return #prefix <= 4
 end
 
+--- 识别 loong 自己的时辰组件（旧版纯函数 / 新版带 color 的表），用于升级。
+---@param comp any
+---@return boolean
+local function is_loong_clock(comp)
+  if type(comp) == "table" and comp.__loong_clock then
+    return true
+  end
+  if type(comp) == "function" then
+    local ok, out = pcall(comp)
+    return ok and type(out) == "string" and out:match("[時初正]$") ~= nil
+  end
+  return false
+end
+
 --- 把印章（mode 段）和中国时辰（右侧时间）设为默认（loong 零配置开启）。
 --- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章；lualine_z 为空则补一个
 --- 时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换。用户自己配过的段不动
@@ -164,12 +190,12 @@ function M.apply_default()
       changed = true
     end
 
-    -- 时辰：替换 LazyVim 默认时间；没有 z 段就补一个
+    -- 时辰：替换 LazyVim 默认时间；升级旧版 loong 时辰组件；没有 z 段就补一个
     local z = cfg.sections.lualine_z
     if z == nil then
       cfg.sections.lualine_z = { M.clock() }
       changed = true
-    elseif #z == 1 and is_lazyvim_clock(z[1]) then
+    elseif #z == 1 and (is_lazyvim_clock(z[1]) or is_loong_clock(z[1])) then
       z[1] = M.clock()
       changed = true
     end

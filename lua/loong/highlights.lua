@@ -127,7 +127,7 @@ function M.apply(opts, palette)
     MsgSeparator = { fg = p.border, bg = p.bg },
     ErrorMsg = { fg = p.red, bold = true },
     WarningMsg = { fg = p.amber },
-    WildMenu = { fg = p.bg, bg = p.gold },
+    WildMenu = { fg = p.gold, bg = p.surface2 },
     QuickFixLine = { bg = p.selection, bold = true },
 
     Bold = { bold = true },
@@ -433,10 +433,10 @@ function M.apply(opts, palette)
     -- lazy.nvim
     LazyNormal = { fg = p.fg, bg = p.bg },
     LazyButton = { fg = p.fg, bg = p.surface },
-    LazyButtonActive = { fg = p.bg, bg = p.gold, bold = true },
-    LazyH1 = { fg = p.bg, bg = p.gold, bold = true },
-    LazyH2 = { fg = p.gold, bold = true },
-    LazySpecial = { fg = p.gold },
+    LazyButtonActive = { fg = p.gold, bg = p.surface2, bold = true },
+    LazyH1 = { fg = p.gold_soft, bg = p.surface2, bold = true },
+    LazyH2 = { fg = p.gold_soft, bold = true },
+    LazySpecial = { fg = p.green_bright },
     LazyCommit = { fg = p.gold },
     LazyDimmed = { fg = p.muted },
     LazyProp = { fg = p.rose },

@@ -94,11 +94,11 @@ twelve 时辰 has its own colour:
 | 时辰 | Accent | 时辰 | Accent |
 | :--- | :----- | :--- | :----- |
 | 子   | Deep blue        | 午 | Cinnabar |
-| 丑   | Teal             | 未 | Bright gold |
-| 寅   | Willow green     | 申 | Azure |
-| 卯   | Amber            | 酉 | Rose |
-| 辰   | Lake blue        | 戌 | Purple |
-| 巳   | Vermilion orange | 亥 | Bamboo green |
+| 丑   | Purple           | 未 | Bright gold |
+| 寅   | Teal             | 申 | Bamboo green |
+| 卯   | Vermilion orange | 酉 | Azure |
+| 辰   | Willow green     | 戌 | Rose |
+| 巳   | Lake blue        | 亥 | Moonlight |
 
 Only the accent moves: structural borders, diagnostics and syntax colours stay put.
 The colour is checked when loong loads, and again when you return to Neovim or go

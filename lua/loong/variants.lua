@@ -95,17 +95,17 @@ M.definitions = {
 --- 顺序 0=子 … 11=亥，与 `loong.clock` 一致；取当前变体自己的语义色。
 M.shichen_accents = {
   "blue_deep", -- 子：深蓝
-  "cyan", -- 丑：碧青
-  "green_bright", -- 寅：柳绿
-  "amber", -- 卯：琥珀
-  "info", -- 辰：湖蓝
-  "orange", -- 巳：朱橙
+  "purple", -- 丑：紫
+  "cyan", -- 寅：碧青
+  "orange", -- 卯：朱橙
+  "green_bright", -- 辰：柳绿
+  "info", -- 巳：湖蓝
   "red_bright", -- 午：银朱
   "gold", -- 未：明黄
-  "blue", -- 申：群青
-  "rose", -- 酉：胭脂
-  "purple", -- 戌：紫
-  "green", -- 亥：竹青
+  "green", -- 申：竹青
+  "blue", -- 酉：群青
+  "rose", -- 戌：胭脂
+  "gold_soft", -- 亥：月色
 }
 
 --- 取某个时辰的点缀色 key。`mode = "cinnabar"` 时固定银朱。

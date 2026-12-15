@@ -201,7 +201,7 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 8. lualine                                              *loong-lualine*
 
 主题文件内置。loong 加载时把默认 mode 段自动换成印章（朱底单字
-常/挿/视/择/令/替），零配置就开，前提是你没显式配过 lualine_a：
+常/挿/視/擇/令/替），零配置就开，前提是你没显式配过 lualine_a：
     -- 什么都不用写；loong setup 已自动开印章
 loong-paper 有独立的 loong-paper 主题；theme = "loong" 会自动跟随当前变体。
 想要回经典 NORMAL/INSERT 文字，自己传 sections.lualine_a = { "mode" }，
@@ -216,7 +216,7 @@ loong 就不会动它。
 <
 中国时辰 ~                                             *loong-lualine-clock*
 
-    状态栏最右侧默认显示当前时辰（两小时一档，如「申时」），固定中国时区
+    状态栏最右侧默认显示当前时辰（两小时一档，如「申時」），固定中国时区
     （UTC+8），与系统时区无关，零配置就开：loong 加载时把 LazyVim 默认的
     时钟（图标 + HH:MM）换成时辰，没有时间段的 lualine 则补一个。自己配过
     lualine_z 就尊重（想去掉设成别的或 {}）。

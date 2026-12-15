@@ -66,7 +66,7 @@ signature red).
 ### Chinese hour
 
 The far right of the statusline shows the current 时辰 — a two-hour traditional
-Chinese time block such as `申时`, always in China time (UTC+8) regardless of your
+Chinese time block such as `申時`, always in China time (UTC+8) regardless of your
 system timezone. **On by default, zero config**: when loong loads it swaps
 LazyVim's default clock (icon + `HH:MM`) for the 时辰, or adds one when lualine has no time
 segment. If you set `sections.lualine_z` yourself, yours is respected (set it to
@@ -288,7 +288,7 @@ into `setup()` to persist.
 
 The theme file is bundled. When loong loads it auto-swaps the default `mode`
 segment for the seal-style block (a cinnabar square with a single character
-`常/挿/视/择/令/替`) — so with **zero config** the seal is on, as long as you
+`常/挿/視/擇/令/替`) — so with **zero config** the seal is on, as long as you
 haven't set a custom `lualine_a`:
 
 ```lua

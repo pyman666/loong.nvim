@@ -54,12 +54,12 @@ end
 local SEAL = {
   n = "常", -- normal
   i = "挿", -- insert
-  v = "视", -- visual
-  V = "视", -- visual line
-  ["\22"] = "视", -- visual block（Ctrl-V）
+  v = "視", -- visual
+  V = "視", -- visual line
+  ["\22"] = "視", -- visual block（Ctrl-V）
   c = "令", -- command
   R = "替", -- replace
-  t = "择", -- terminal
+  t = "擇", -- terminal
 }
 
 --- lualine 组件：中国时辰（如「申时」），UTC+8，与系统时区无关。

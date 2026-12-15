@@ -32,7 +32,7 @@ function M.of_hour(hour, half)
   if half then
     return name .. HALF[(hour + 1) % 2 + 1]
   end
-  return name .. "时"
+  return name .. "時"
 end
 
 --- 小时 → 时辰下标（0=子 … 11=亥）。纯函数，方便测试。

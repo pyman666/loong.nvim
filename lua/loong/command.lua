@@ -10,7 +10,8 @@ end
 
 local BORDER_VALUES = { "lattice", "meander", "gap", "none" }
 local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
-local FRAME_CORNER_VALUES = { "round", "meander" }
+local FRAME_CORNER_VALUES = { "round", "square", "meander" }
+local FRAME_MODE_VALUES = { "off", "always", "flash" }
 local ACCENT_VALUES = { "shichen", "cinnabar" }
 
 --- 变体名从 definitions 读取，新增变体无需改命令。
@@ -55,12 +56,24 @@ local handlers = {
 
   frame_corner = function(arg)
     if not vim.tbl_contains(FRAME_CORNER_VALUES, arg) then
-      vim.notify("loong: frame_corner 取值 round | meander", vim.log.levels.WARN)
+      vim.notify("loong: frame_corner 取值 round | square | meander", vim.log.levels.WARN)
       return
     end
     cfg.set("frame_corner", arg)
     reload()
     vim.notify("loong: frame_corner = " .. arg, vim.log.levels.INFO)
+  end,
+
+  pane_frame_mode = function(arg)
+    if not vim.tbl_contains(FRAME_MODE_VALUES, arg) then
+      vim.notify("loong: pane_frame_mode 取值 off | always | flash", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("pane_frame_mode", arg)
+    -- 模式自带「关」，和总开关联动，免得两处状态打架
+    cfg.set("pane_frame", arg ~= "off")
+    reload()
+    vim.notify("loong: pane_frame_mode = " .. arg, vim.log.levels.INFO)
   end,
 
   winborder = function(arg)
@@ -83,6 +96,9 @@ local handlers = {
   pane_frame = function()
     local on = not cfg.get().pane_frame
     cfg.set("pane_frame", on)
+    if on and cfg.get().pane_frame_mode == "off" then
+      cfg.set("pane_frame_mode", "flash") -- 从 off 打开：回到默认的闪现
+    end
     require("loong.winsep").enable(on)
     vim.notify(("loong: pane_frame = %s"):format(tostring(on)), vim.log.levels.INFO)
   end,
@@ -135,7 +151,7 @@ local handlers = {
     local lines = { "# loong config" }
     for _, k in ipairs({
       "variant", "accent", "border", "winborder", "transparent", "dim_inactive",
-      "active_border", "pane_frame", "pane_frame_edges", "frame_corner",
+      "active_border", "pane_frame", "pane_frame_mode", "pane_frame_edges", "frame_corner",
       "italic_comments", "bold_keywords", "terminal_colors",
     }) do
       lines[#lines + 1] = ("%s = %s"):format(k, tostring(c[k]))
@@ -174,6 +190,9 @@ function M.complete(_, arg)
   end
   if sub == "frame_corner" then
     return complete_list(FRAME_CORNER_VALUES, val or "")
+  end
+  if sub == "pane_frame_mode" then
+    return complete_list(FRAME_MODE_VALUES, val or "")
   end
   return {}
 end

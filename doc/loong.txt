@@ -78,8 +78,9 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
       dim_inactive = true,     -- 非活动窗口背景压暗
       active_border = true,    -- 活动 pane 分隔线用更亮的银朱
       pane_frame = true,       -- 给聚焦 pane 画一圈框
+      pane_frame_mode = "flash", -- flash 亮约两秒后收（默认）| always | off
       pane_frame_edges = "screen", -- screen 贴屏幕边画；shared 只画窗间线
-      frame_corner = "meander", -- pane 框四角：meander（╔╗╚╝）| round
+      frame_corner = "meander", -- pane 框四角：meander（╔╗╚╝）| square | round
       accent = "shichen",      -- 点缀色来源，见 |loong-config-accent|
       variant = "default",     -- 见 |loong-variants|
       on_colors = function(c) end,         -- 改生效色板（高亮生成前）
@@ -105,15 +106,24 @@ pane_frame ~
     true（默认）时沿聚焦 pane 画框（银朱）。借鉴 colorful-winsep.nvim：用
     |nvim_open_win| 开若干 relative="editor" 的透明浮窗（style=minimal /
     border=none / focusable=false / mouse=false），在 scratch buffer 里填
-    box-drawing 字符围成框。原生实现，无外部依赖。frame_corner 见下。
+    box-drawing 字符围成框。原生实现，无外部依赖。四角见
+    |loong-config-frame_corner|，亮多久见 |loong-config-pane_frame_mode|。
 
     默认 `pane_frame_edges = "screen"`：贴屏幕边缘也画，保证聚焦 pane 的框
     完整可见（贴边那一侧会落在最外一圈 gutter / 内容上）。设成 `"shared"`
     则只画真实存在的窗间分隔线、贴屏幕边不画，更克制但框可能不完整。
 
-    底边没有空行可用时（会落到全局 statusline 或命令行行上），就收进 pane
-    自己的最后一行：边框始终是完整一条线，全局 statusline（laststatus=3）
-    和命令行一个字不盖，代价是那一行内容被边框压住。
+    框只是用来标出「现在在哪个 pane」，所以默认只亮一下就走（flash）：不占
+    行、不动布局，收掉后一个字都不挡。always 模式下框一直开着，顶/底边要
+    占住 pane 自己的行：
+
+      · 顶边落到 tabline 行（或没有 tabline 时的屏幕最顶行）时，用
+        window-local |'winbar'| 在 pane 自己顶上占一行，边框画在这一行上：
+        内容只是往下滚一行，不会被压住，tabline 也一个字不盖。
+      · 底边没有空行可用（会落到全局 statusline 或命令行行上）时收进 pane
+        自己的最后一行：Neovim 没有 winfooter，窗口高度又必须铺满屏幕，这
+        一行没有别处可放。statusline 和命令行一个字不盖，代价是压住那行
+        内容——介意就用默认的 flash。
 
     注意浮窗本身不算 pane：只有真实窗口时才画框，打开 hover /
     notify 等浮窗不会触发或残留边框。`:Loong pane_frame` 可开关。
@@ -122,18 +132,29 @@ pane_frame ~
     （Neovim split 固定 1 格，做不出完整矩形）；pane_frame 才是「聚焦 pane
     一圈框」。两者可同时开。只要一个窗口时不画框。
 
+                                              *loong-config-pane_frame_mode*
+pane_frame_mode ~
+    框的显示模式，默认 "flash"：
+        "flash"   焦点换过去时亮约两秒，然后自动收掉。不占行、不动布局
+        "always"  一直显示。顶边用 winbar 占一行不压内容；底边压住 pane
+                  最后一行（Neovim 没有 winfooter，见 |loong-config-pane_frame|）
+        "off"     不画，等同 `pane_frame = false`
+    运行时切换：`:Loong pane_frame_mode flash`。
+
                                               *loong-config-frame_corner*
 frame_corner ~
     pane_frame 的四角字形：
         "meander"（默认）  ╔╗╚╝（回纹角）
+        "square"          ┌┐└┘（方角）
         "round"           ╭╮╰╯（圆角）
 
                                               *loong-config-pane_frame_edges*
 pane_frame_edges ~
     "screen"（默认）贴屏幕边缘也画，保证聚焦 pane 的框完整可见，贴边那一侧
     会落在最外一圈 gutter / 内容上；"shared" 只画真实窗间分隔线，贴屏幕边
-    那一侧不画，更克制但框可能不完整。screen 模式下底边不会缺：没有空行时
-    收进 pane 自己的最后一行，全局 statusline 不会被盖。
+    那一侧不画，更克制但框可能不完整。screen 模式下边不会缺：always 模式
+    顶边用 winbar 占一行（不压内容），底边没有空行时收进 pane 自己的最后
+    一行，全局 statusline 不会被盖。
 
                                                *loong-config-accent*
 accent ~
@@ -192,12 +213,14 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 
     :Loong border {style}      切换边框样式，见 |loong-border|
     :Loong winborder {style}   切换浮窗边框
+    :Loong frame_corner {v}    pane 框四角 meander | square | round
     :Loong variant {name}      切换变体 default | blade | paper
     :Loong accent {source}     切换点缀色来源 shichen / cinnabar
     :Loong transparent         翻转透明背景
     :Loong dim_inactive        翻转非活动压暗
     :Loong active_border       翻转活动边框高亮
     :Loong pane_frame          翻转聚焦 pane 矩形框
+    :Loong pane_frame_mode {v} 框显示模式 off | always | flash
     :Loong italic_comments     翻转斜体注释
     :Loong bold_keywords       翻转关键字加粗
     :Loong terminal_colors     翻转 terminal 16 色

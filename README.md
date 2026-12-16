@@ -155,8 +155,9 @@ require("loong").setup({
   dim_inactive = true,        -- dim inactive window backgrounds
   active_border = true,       -- brighter vermilion for the active pane separator
   pane_frame = true,          -- frame around the focused pane (native floats)
+  pane_frame_mode = "flash",  -- "flash" (light up ~2s on focus, default) | "always" | "off"
   pane_frame_edges = "screen", -- "screen": draw at screen edges too (default, complete frame) | "shared": real window seams only
-  frame_corner = "meander",   -- pane frame corners: "meander" (╔╗╚╝) | "round" (╭╮╰╯)
+  frame_corner = "meander",   -- pane frame corners: "meander" (╔╗╚╝) | "square" (┌┐└┘) | "round" (╭╮╰╯)
   accent = "shichen",         -- accent source: shichen (follow Chinese hour, default) | cinnabar (fixed)
   variant = "default",        -- "default" | "blade" | "paper"
   on_colors = function(c) end, -- tweak the resolved palette before highlights are built
@@ -175,18 +176,23 @@ Two looks, usable together:
   (`┃ ━ ╋`). A Neovim split is always exactly one cell, so it cannot form a complete rectangle.
 - **`pane_frame = true`** (default): borrows from colorful-winsep.nvim, using
   `nvim_open_win` to draw a frame around the **focused pane** (vermilion).
-  `frame_corner = "meander"` (default) uses `╔╗╚╝` corners; `"round"` uses `╭╮╰╯`.
-  With the default `pane_frame_edges = "screen"`, the frame is drawn at screen edges too, so
-  it is always complete (that side lands on the outermost gutter/content); `"shared"`
-  draws only real window seams and skips screen edges (more restrained, but the frame
-  may be incomplete). In `screen` mode, when the bottom edge has no free row (it would
-  land on the global statusline or the command line), it moves inside the pane's own
-  last row: the full edge is always there and the global statusline is never covered,
-  at the cost of the border covering that row's content. Floating windows do not count
-  as panes: no frame with a single window or only floats.
+  `frame_corner` picks the shape: `"meander"` (default, `╔╗╚╝`), `"square"` (`┌┐└┘`)
+  or `"round"` (`╭╮╰╯`). `pane_frame_mode` picks how long it stays: `"flash"` (default)
+  lights it up for about two seconds when focus moves and then removes it; `"always"`
+  keeps it on; `"off"` is the same as `pane_frame = false`. The frame is only a
+  "where am I" marker, so the default flash never touches the layout and nothing stays
+  hidden. With the default `pane_frame_edges = "screen"`, the frame is drawn at screen
+  edges too, so it is always complete (that side lands on the outermost gutter/content);
+  `"shared"` draws only real window seams and skips screen edges (more restrained, but the
+  frame may be incomplete). In `"always"` mode the top edge reserves a `winbar` row, so
+  the content scrolls down one line instead of being covered; the bottom edge has no free
+  row (Neovim has no winfooter and window heights must fill the screen), so it moves
+  inside the pane's own last row, covering that row's content. Floating windows do not
+  count as panes: no frame with a single window or only floats.
 
 If you want the frame without box lines: `border = "none"` + `pane_frame = true`.
-Toggle at runtime with `:Loong pane_frame`.
+Toggle at runtime with `:Loong pane_frame`, switch how long it stays with
+`:Loong pane_frame_mode flash|always|off`.
 
 ### Border styles
 
@@ -271,13 +277,14 @@ Runtime tweaks, no restart needed:
 ```
 :Loong border meander|lattice|gap|none  border style
 :Loong winborder rounded|...            float border
-:Loong frame_corner meander|round       focused-pane frame corners
+:Loong frame_corner meander|square|round  focused-pane frame corners
 :Loong variant default|blade|paper      switch variant
 :Loong accent shichen|cinnabar          accent source (Chinese hour / fixed cinnabar)
 :Loong transparent                      toggle transparent background
 :Loong dim_inactive                     toggle dimming of inactive windows
 :Loong active_border                    toggle active separator highlight
 :Loong pane_frame                       toggle the focused-pane frame
+:Loong pane_frame_mode flash|always|off  how long the frame stays
 :Loong italic_comments                  toggle italic comments
 :Loong bold_keywords                    toggle bold keywords
 :Loong terminal_colors                  toggle terminal 16 colors

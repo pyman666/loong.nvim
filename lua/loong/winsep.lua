@@ -1,4 +1,4 @@
--- loong.nvim pane 边框：给聚焦窗口画一圈圆角矩形
+-- loong.nvim pane 边框：给聚焦窗口画一圈矩形
 -- 借鉴 colorful-winsep.nvim：用 nvim_open_win 开 relative="editor" 的透明浮窗，
 -- 在 scratch buffer 里填 box-drawing 字符，围成矩形。原生实现，无外部依赖。
 --
@@ -6,9 +6,14 @@
 -- （贴边那一侧会落在最外一圈 gutter / 内容上）。改成 "shared" 只画真实窗间
 -- 分隔线、贴屏幕边不画，更克制但框可能不完整。
 --
--- 顶/底边没有空行可用时（tabline / 全局 statusline / 命令行）不退化成缺边，
--- 而是收进 pane 自己的首/末行：边框始终是完整一条线，不盖 tabline / statusline
--- / 命令行。代价是那一行内容落在边框下面。
+-- 显示模式 pane_frame_mode：
+--   · "flash"（默认）：焦点换过去时亮约 2 秒，然后自动收掉。不占行、不动布局，
+--     框短暂压住 pane 首/末行是看得见的代价，收掉后一个字都不挡。
+--   · "always"：一直显示。顶边用 window-local `winbar` 在 pane 自己顶上占一行，
+--     内容往下滚一行、不被边框压住；底边 Neovim 没有 winfooter、窗口高度又必须
+--     铺满屏幕，只能收进 pane 自己的最后一行（不盖 statusline / 命令行，代价是
+--     压住那行内容）。介意被压住就用默认的 flash。
+--   · "off"：不画（等同 pane_frame = false）。
 --
 -- 竖边窗口是 width=1 height=h，buffer 需 h 行每行一个 │；横边是 height=1
 -- width=w，buffer 单行 w 个 ─。行列方向别搞反，否则字符被窗口裁掉不显示。
@@ -17,23 +22,50 @@ local M = {}
 
 local CORNERS = {
   round = { tl = "╭", tr = "╮", bl = "╰", br = "╯", h = "─", v = "│" },
+  square = { tl = "┌", tr = "┐", bl = "└", br = "┘", h = "─", v = "│" },
   -- 回纹角：方正双线角 + 单线边，角才显眼（全双线会像两层矩形）
   meander = { tl = "╔", tr = "╗", bl = "╚", br = "╝", h = "─", v = "│" },
 }
 local EDGES = { "up", "down", "left", "right" }
+
+-- flash 模式：框亮这么久之后自动收掉（毫秒）
+local FLASH_MS = 2000
 
 local state = {
   bufs = nil, -- 4 个 scratch buffer，全局共享
   frames = {}, -- tabpage -> { up=winid, down=winid, left=winid, right=winid }
   text = {}, -- edge -> 上次写入的文本，避免重复 set_lines
   enabled = true,
+  mode = "flash", -- "flash" | "always" | "off"
   palette = nil,
   edges = "shared", -- "shared" | "screen"
   corner = "meander",
+  mine = {}, -- 自己开的浮窗 id：用来忽略自己引发的 WinClosed / WinNew
+  creating = false, -- 正在开/收边框浮窗
 }
 
 local function chars()
   return CORNERS[state.corner] or CORNERS.meander
+end
+
+-- 占行用的 winbar：一个空格，高亮跟着 Normal，边框浮窗会盖在这一行上。
+-- 这个字符串同时也是占位标记：split 出来的新窗口会继承当前窗口的 winbar，
+-- 所以不能只记住「我设过哪个窗口」，得按值把残留的占位扫掉。
+local WINBAR_SPACER = "%#Normal# "
+
+--- 扫掉所有窗口上的占位 winbar；keep 那个窗口留着（本次要占行）。
+local function clear_winbar(keep)
+  for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+      if
+        win ~= keep
+        and vim.api.nvim_win_get_config(win).relative == ""
+        and vim.api.nvim_get_option_value("winbar", { win = win }) == WINBAR_SPACER
+      then
+        vim.api.nvim_set_option_value("winbar", "", { win = win })
+      end
+    end
+  end
 end
 
 --- 高亮组：聚焦 pane 边框用点缀色
@@ -84,6 +116,7 @@ local function show_win(buf, winid, row, col, width, height)
   else
     id = vim.api.nvim_open_win(buf, false, cfg)
   end
+  state.mine[id] = true
   -- winhl 是 window option，不能用 config 表传，单独设
   vim.api.nvim_set_option_value(
     "winhighlight",
@@ -191,16 +224,23 @@ local function layout()
     top, bottom, left, right = shared_edges(row, col, h, w, wins, curwin)
   end
 
-  -- 横边不能画到 tabline / 状态栏 / 命令行上：落上去就退回到 pane 自己的首/末行。
-  -- 宁可让边框压住一格内容，也不盖 tabline / statusline / 命令行。
+  -- 横边不能画到 tabline / 状态栏 / 命令行上。顶边落到 tabline 行时，退到
+  -- pane 自己的顶行；底边没有行可占（Neovim 无 winfooter），退到 pane 自己的
+  -- 最后一行。always 模式再用 winbar 把顶边那一行腾出来，不压内容；flash 模式
+  -- 框是短暂的，不占行（占行会让内容区随框来回跳）。
   local min_row = 0
   local showtabline = vim.o.showtabline
   if showtabline == 2 or (showtabline == 1 and #vim.api.nvim_list_tabpages() > 1) then
     min_row = 1
   end
   local max_row = vim.o.lines - vim.o.cmdheight - 1
+  local reserve = state.mode == "always"
+  local need_winbar = false
   if top and top < min_row then
-    top = row -- 落到 tabline 行上：退到 pane 自己的第一行
+    top = row -- 落到 tabline 行上：退到 pane 自己的顶行
+    need_winbar = reserve
+  elseif top and top == row then
+    need_winbar = reserve -- 没有 tabline：窗口顶行就是 pane 自己的顶行
   end
   if top and top > max_row then
     top = nil
@@ -264,6 +304,9 @@ local function layout()
     end
   end
 
+  if need_winbar and top then
+    out.winbar = true
+  end
   return out
 end
 
@@ -274,6 +317,31 @@ local function fill_buf(edge, buf, text)
   end
   state.text[edge] = text
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, "\n", { plain = true }))
+end
+
+local flash_timer -- flash 模式的计时器；全局一个，每次重画都重新计时
+
+local function flash_stop()
+  if flash_timer then
+    flash_timer:stop()
+  end
+end
+
+--- flash 模式：画完等 FLASH_MS 自动收。到点只收浮窗，不动布局。
+local function flash_start()
+  if not flash_timer then
+    flash_timer = assert(vim.uv.new_timer())
+  end
+  flash_timer:stop()
+  flash_timer:start(
+    FLASH_MS,
+    0,
+    vim.schedule_wrap(function()
+      if state.enabled and state.mode == "flash" then
+        M.clear()
+      end
+    end)
+  )
 end
 
 --- 主入口：根据聚焦窗口重画边框
@@ -298,6 +366,18 @@ function M.update()
     return
   end
 
+  -- always 模式顶边要占行时用 winbar 在 pane 顶上腾出一行；不占行就还原，别让内容区
+  -- 一直少一行。窗口自己已有非空 winbar 时那一行本来就是真行，不覆盖也不清空它。新
+  -- split 会继承上一个窗口的占位，那种情况本来就已经占好了行，直接沿用。
+  local curwin = vim.api.nvim_get_current_win()
+  local wb = vim.api.nvim_get_option_value("winbar", { win = curwin })
+  local reserve = lay.winbar and (wb == "" or wb == WINBAR_SPACER)
+  clear_winbar(reserve and curwin or nil)
+  if reserve then
+    vim.api.nvim_set_option_value("winbar", WINBAR_SPACER, { win = curwin })
+  end
+
+  state.creating = true
   for i, edge in ipairs(EDGES) do
     local geo = lay[edge]
     if geo then
@@ -308,23 +388,34 @@ function M.update()
       frame[edge] = nil
     end
   end
+  state.creating = false
+
+  -- flash：框跟着焦点亮一下就走；always：一直开着，不需要计时器。
+  if state.mode == "flash" then
+    flash_start()
+  else
+    flash_stop()
+  end
 end
 
 --- 清掉当前 tab 的边框
 function M.clear()
+  flash_stop()
   local tab = vim.api.nvim_get_current_tabpage()
   local frame = state.frames[tab]
-  if not frame then
-    return
+  if frame then
+    for _, edge in ipairs(EDGES) do
+      hide_win(frame[edge])
+    end
+    state.frames[tab] = nil
   end
-  for _, edge in ipairs(EDGES) do
-    hide_win(frame[edge])
-  end
-  state.frames[tab] = nil
+  -- 先收边框再还 winbar：否则内容区会先长一行，边框还压在那一行上。
+  clear_winbar(nil)
 end
 
 --- 清掉所有 tab 的边框
 function M.clear_all()
+  flash_stop()
   local tabs = {}
   for tab in pairs(state.frames) do
     tabs[#tabs + 1] = tab
@@ -336,16 +427,34 @@ function M.clear_all()
     end
     state.frames[tab] = nil
   end
+  clear_winbar(nil)
 end
 
---- 开关
+--- 开关（`:Loong pane_frame` 用）。配置是 off 时重新打开回落到 flash。
 function M.enable(v)
+  if v and state.mode == "off" then
+    state.mode = "flash"
+  end
   state.enabled = v
   if not v then
     M.clear_all()
   else
     M.update()
   end
+end
+
+--- 生效显示模式：pane_frame = false 或 pane_frame_mode = "off" 都是 off。
+---@param opts table
+---@return string
+local function mode_of(opts)
+  local mode = opts.pane_frame_mode
+  if mode ~= "always" and mode ~= "flash" then
+    mode = "flash"
+  end
+  if opts.pane_frame == false or opts.pane_frame_mode == "off" then
+    mode = "off"
+  end
+  return mode
 end
 
 --- 注册 autocmd（幂等）。layout 要等窗口停稳，统一 vim.schedule。
@@ -361,7 +470,8 @@ function M.setup(opts, palette)
   end
   local corner_changed = state.corner ~= corner
   state.corner = corner
-  state.enabled = opts.pane_frame ~= false
+  state.mode = mode_of(opts)
+  state.enabled = state.mode ~= "off"
   if state.palette then
     set_hl(state.palette)
   end
@@ -375,7 +485,18 @@ function M.setup(opts, palette)
       { "WinEnter", "WinNew", "WinClosed", "WinResized", "VimResized", "TabEnter", "VimEnter" },
       {
         group = group,
-        callback = function()
+        callback = function(args)
+          -- 自己开/收边框浮窗也会发 WinNew / WinClosed：不忽略的话每次收框都触发
+          -- 重画，flash 就永远灭不掉。
+          if args.event == "WinClosed" then
+            local id = tonumber(args.match)
+            if id and state.mine[id] then
+              state.mine[id] = nil
+              return
+            end
+          elseif state.creating then
+            return
+          end
           vim.schedule(M.update)
         end,
       }

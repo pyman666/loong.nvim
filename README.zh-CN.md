@@ -147,8 +147,10 @@ require("loong").setup({
   terminal_colors = true,     -- 写入 terminal_color_0..15
   dim_inactive = true,        -- 非活动窗口背景压暗
   active_border = true,       -- 活动 pane 分隔线用更亮的银朱
-  pane_frame = true,          -- 给聚焦 pane 画一圈圆角矩形（原生浮窗实现）
+  pane_frame = true,          -- 给聚焦 pane 画一圈框（原生浮窗实现）
+  pane_frame_mode = "flash",  -- "flash" 焦点换过去亮约两秒后收（默认）| "always" 一直开 | "off" 不画
   pane_frame_edges = "screen", -- "screen" 贴屏幕边也画（默认，框完整）| "shared" 只画窗间分隔线
+  frame_corner = "meander",   -- pane 框四角：meander（╔╗╚╝）| square（┌┐└┘）| round（╭╮╰╯）
   accent = "shichen",         -- 点缀色来源：shichen（随时辰，默认）| cinnabar（固定银朱）
   variant = "default",        -- "default" | "blade" | "paper"
   on_colors = function(c) end,        -- 在高亮生成前改生效色板
@@ -165,13 +167,17 @@ require("loong").setup({
 - **`border = "meander"`**（默认，原生）：split 之间画双线回纹盒线（`║ ═ ╬`），是两窗之间
   的**分隔线**；`"lattice"` 为单线盒线（`┃ ━ ╋`）。Neovim 的 split 固定只有 1 格，做不出完整矩形。
 - **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  沿**聚焦 pane** 画一圈框（银朱）。`frame_corner = "meander"`（默认）用 `╔╗╚╝` 回纹角，
-  `"round"` 用 `╭╮╰╯` 圆角。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，
-  保证框完整可见（贴边那一侧会落在最外一圈 gutter/内容上）；改成 `"shared"` 则只画
-  真实窗间分隔线、贴屏幕边不画（更克制但框可能不完整）。screen 模式下底边没有
-  空行可用时（落到全局 statusline / 命令行上）会收进 pane 自己的最后一行：整条边
-  始终在，全局 statusline 一个字不盖，代价是那一行内容被边框压住。浮窗不算 pane，
-  单窗口或只有浮窗时不画。
+  沿**聚焦 pane** 画一圈框（银朱）。`frame_corner` 选形状：`"meander"`（默认，
+  `╔╗╚╝` 回纹角）、`"square"`（`┌┐└┘` 方角）、`"round"`（`╭╮╰╯` 圆角）。
+  `pane_frame_mode` 选亮多久：`"flash"`（默认）在焦点换过去时亮约两秒然后自动收掉；
+  `"always"` 一直开着；`"off"` 等同 `pane_frame = false`。框只是「我在哪」的提示，
+  默认的 flash 不占行、不动布局，收掉后什么都不挡。默认
+  `pane_frame_edges = "screen"` 贴屏幕边也画，保证框完整可见（贴边那一侧会落在
+  最外一圈 gutter/内容上）；改成 `"shared"` 则只画真实窗间分隔线、贴屏幕边不画
+  （更克制但框可能不完整）。always 模式下顶边用 `winbar` 占一行，内容往下滚一行、
+  不被压住；底边没有空行可用（Neovim 没有 winfooter，窗口高度又必须铺满屏幕），
+  收进 pane 自己的最后一行，代价是压住那行内容。浮窗不算 pane，单窗口或只有浮窗
+  时不画。
 
 只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。
 `:Loong pane_frame` 可运行时开关。
@@ -254,13 +260,14 @@ nvim --headless --clean --cmd "set rtp+=." \
 ```
 :Loong border meander|lattice|gap|none  边框样式
 :Loong winborder rounded|...            浮窗边框
-:Loong frame_corner meander|round       pane 框四角
+:Loong frame_corner meander|square|round  pane 框四角
 :Loong variant default|blade|paper      切换变体
 :Loong accent shichen|cinnabar          点缀色来源（时辰 / 固定银朱）
 :Loong transparent                      翻转透明背景
 :Loong dim_inactive                     翻转非活动压暗
 :Loong active_border                    翻转活动分隔线高亮
 :Loong pane_frame                       翻转聚焦 pane 矩形框
+:Loong pane_frame_mode flash|always|off 框亮多久
 :Loong italic_comments                  翻转斜体注释
 :Loong bold_keywords                    翻转关键字加粗
 :Loong terminal_colors                  翻转 terminal 16 色

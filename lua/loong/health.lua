@@ -44,15 +44,28 @@ function M.check()
   else
     h.info("loong 不是当前配色（colors_name = " .. name .. "）")
   end
-  h.info("变体: " .. tostring(cfg.variant))
+  -- 显示中的变体可能与持久配置不同（用户改 'background' 时按背景自动切换），
+  -- 所以报告实际生效的那个，并在不一致时把持久值也写出来。
+  local active_variant = require("loong").active()
+  local variant_line = "变体: " .. tostring(active_variant or cfg.variant)
+  local note = "background = " .. vim.o.background
+  if active_variant and active_variant ~= cfg.variant then
+    note = note .. "；config.variant = " .. tostring(cfg.variant) .. "，由 'background' 驱动"
+  end
+  h.info(variant_line .. "（" .. note .. "）")
 
-  local p = require("loong.colors").get()
-  check_contrast(h, "正文 (Normal)", p.fg, p.bg, 12)
-  check_contrast(h, "注释 (Comment)", p.muted, p.bg, 4.5)
-  check_contrast(h, "关键字 (Keyword)", p.purple, p.bg, 4.5)
-  check_contrast(h, "字符串 (String)", p.green, p.bg, 4.5)
-  check_contrast(h, "类型 (Type)", p.blue, p.bg, 4.5)
-  check_contrast(h, "错误 (DiagnosticError)", p.red, p.bg, 4.5)
+  -- 三个变体都检查：只测当前变体的话，blade / paper 的对比度从来没被验证过。
+  local variants = require("loong.variants")
+  for _, variant in ipairs({ "default", "blade", "paper" }) do
+    local p = variants.resolve(variant)
+    local tag = "[" .. variant .. "] "
+    check_contrast(h, tag .. "正文 (Normal)", p.fg, p.bg, 12)
+    check_contrast(h, tag .. "注释 (Comment)", p.muted, p.bg, 4.5)
+    check_contrast(h, tag .. "关键字 (Keyword)", p.purple, p.bg, 4.5)
+    check_contrast(h, tag .. "字符串 (String)", p.green, p.bg, 4.5)
+    check_contrast(h, tag .. "类型 (Type)", p.blue, p.bg, 4.5)
+    check_contrast(h, tag .. "错误 (DiagnosticError)", p.red, p.bg, 4.5)
+  end
 
   if cfg.terminal_colors then
     if vim.g.terminal_color_0 and vim.g.terminal_color_15 then

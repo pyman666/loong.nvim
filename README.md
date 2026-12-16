@@ -26,7 +26,7 @@ A Neovim colorscheme with a black background and classical Chinese reds. **Red i
 | Background | 墨 (ink) | `#0B0B0D` |
 | Structural border | 暗胭脂 (muted rouge) | `#5E272C` |
 | Accent (cursor / active frame) | 银朱 (vermilion, default) | `#F43E06` |
-| Error | 夕阳红 (sunset red) | `#DE2A18` |
+| Error | 夕阳红 (sunset red) | `#F0432A` |
 | Keyword | 绛紫 (dark purple) | `#B06A80` |
 | Number / warning | 琥珀黄 (amber) | `#FEBA07` |
 | Function / title | 缃色 (light gold) | `#F0C239` |
@@ -217,6 +217,10 @@ There is also a light variant, `loong-paper` (宣纸 / rice paper): warm paper b
 ink-black text, cinnabar accents darkened so every text colour stays ≥ 4.5:1 on paper.
 Use it for daylight or projectors; `background` is switched to `light` automatically.
 
+Changing `background` yourself also switches variants: `:set background=light` moves to
+`loong-paper`, and `:set background=dark` returns to the dark variant you used last
+(`loong` or `loong-blade`).
+
 ```lua
 vim.cmd.colorscheme("loong")        -- default (dark)
 vim.cmd.colorscheme("loong-blade")  -- high contrast (dark)
@@ -253,7 +257,7 @@ colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 `loong.util` also provides `blend`, `lighten`, `darken`, `luminance`.
 
 Run `:checkhealth loong` to verify the load, the active variant, terminal colours and
-the text contrast ratios.
+the text contrast ratios of all three variants.
 
 ## Terminal / editor extras
 
@@ -262,6 +266,12 @@ hex), for the default, blade and paper variants:
 
 - `extras/windows-terminal/*.json` — Windows Terminal colour schemes
 - `extras/wezterm/*.toml` — WezTerm `[colors]` blocks
+- `extras/ghostty/*` — Ghostty themes
+- `extras/alacritty/*.yml` — Alacritty colour schemes
+- `extras/tmux/*.conf` — tmux status bar / pane border colours (`source-file`)
+- `extras/lazygit/*.yml` — lazygit `gui.theme`
+- `extras/delta/*.gitconfig` — delta diff colours (`[delta]` section)
+- `extras/btop/*.theme` — btop themes
 
 Regenerate after changing the palette:
 
@@ -285,6 +295,7 @@ Runtime tweaks, no restart needed:
 :Loong active_border                    toggle active separator highlight
 :Loong pane_frame                       toggle the focused-pane frame
 :Loong pane_frame_mode flash|always|off  how long the frame stays
+:Loong pane_frame_edges screen|shared   draw the frame at screen edges?
 :Loong italic_comments                  toggle italic comments
 :Loong bold_keywords                    toggle bold keywords
 :Loong terminal_colors                  toggle terminal 16 colors

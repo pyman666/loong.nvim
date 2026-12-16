@@ -1,0 +1,23 @@
+# loong（generated from lua/loong/palette.lua）
+background = #0B0B0D
+foreground = #EDE6DA
+cursor-color = #F43E06
+cursor-text = #0B0B0D
+selection-background = #23282B
+selection-foreground = #EDE6DA
+palette = 0=#0B0B0D
+palette = 1=#F0432A
+palette = 2=#789262
+palette = 3=#E29C45
+palette = 4=#177CB0
+palette = 5=#B06A80
+palette = 6=#12A182
+palette = 7=#D6E4E5
+palette = 8=#75878A
+palette = 9=#F43E06
+palette = 10=#BCE672
+palette = 11=#FEBA07
+palette = 12=#4C8DAE
+palette = 13=#B36D61
+palette = 14=#BCE672
+palette = 15=#EDE6DA

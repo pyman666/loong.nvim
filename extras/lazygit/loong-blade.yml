@@ -1,0 +1,29 @@
+# loong-blade（generated from lua/loong/palette.lua）
+gui:
+  theme:
+    activeBorderColor:
+      - "#FF5A1F"
+      - bold
+    inactiveBorderColor:
+      - "#E0383C"
+    searchingActiveBorderColor:
+      - "#FFC81E"
+      - bold
+    optionsTextColor:
+      - "#5FA6CC"
+    selectedLineBgColor:
+      - "#23282B"
+    inactiveViewSelectedLineBgColor:
+      - "#0D0C10"
+    cherryPickedCommitFgColor:
+      - "#177CB0"
+    cherryPickedCommitBgColor:
+      - "#16141B"
+    markedBaseCommitFgColor:
+      - "#177CB0"
+    markedBaseCommitBgColor:
+      - "#FFC81E"
+    unstagedChangesColor:
+      - "#FF3B2E"
+    defaultFgColor:
+      - "#F6F0E6"

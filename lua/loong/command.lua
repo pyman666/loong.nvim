@@ -12,6 +12,7 @@ local BORDER_VALUES = { "lattice", "meander", "gap", "none" }
 local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
 local FRAME_CORNER_VALUES = { "round", "square", "meander" }
 local FRAME_MODE_VALUES = { "off", "always", "flash" }
+local FRAME_EDGES_VALUES = { "screen", "shared" }
 local ACCENT_VALUES = { "shichen", "cinnabar" }
 
 --- 变体名从 definitions 读取，新增变体无需改命令。
@@ -85,6 +86,16 @@ local handlers = {
     reload()
   end,
 
+  pane_frame_edges = function(arg)
+    if not vim.tbl_contains(FRAME_EDGES_VALUES, arg) then
+      vim.notify("loong: pane_frame_edges 取值 screen | shared", vim.log.levels.WARN)
+      return
+    end
+    cfg.set("pane_frame_edges", arg)
+    reload()
+    vim.notify("loong: pane_frame_edges = " .. arg, vim.log.levels.INFO)
+  end,
+
   transparent = function()
     toggle("transparent", "transparent")
   end,
@@ -156,6 +167,10 @@ local handlers = {
     }) do
       lines[#lines + 1] = ("%s = %s"):format(k, tostring(c[k]))
     end
+    -- styles 是嵌套表，压成一行方便看；背景是运行时状态，不在 config 里。
+    local styles = vim.inspect(c.styles or {}):gsub("%s+", " ")
+    lines[#lines + 1] = "styles = " .. styles
+    lines[#lines + 1] = "background = " .. vim.o.background
     vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "loong" })
   end,
 }
@@ -193,6 +208,9 @@ function M.complete(_, arg)
   end
   if sub == "pane_frame_mode" then
     return complete_list(FRAME_MODE_VALUES, val or "")
+  end
+  if sub == "pane_frame_edges" then
+    return complete_list(FRAME_EDGES_VALUES, val or "")
   end
   return {}
 end

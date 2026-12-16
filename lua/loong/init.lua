@@ -9,6 +9,12 @@ local config = require("loong.config")
 local active_variant = nil
 -- 最近一次 load 的 palette / 生效配置 / 时辰下标 / 变体原框色，供跨时辰局部刷新。
 local active_palette, active_opts, accent_index, active_border_base
+-- 上一次 load 后的 'background'，以及最近用过的深色变体。
+-- 用户改 'background' 时 Neovim 会重入 colors/loong.lua：靠这两个值认出
+-- 「这是背景切换」而不是普通重载，从而自动换到对应的深浅变体。
+local last_background, last_dark_variant
+-- 正在把变体的 'background' 同步给 Neovim（异步写，避免 sourcing 期间重入）。
+local syncing_background = false
 
 --- 保存配置，并自动把配色应用成 loong（含变体）。
 --- 这样用户不用自己写 `vim.cmd.colorscheme("loong")`；`require("loong").setup({})`
@@ -81,6 +87,48 @@ function M.refresh_accent()
   require("loong.winsep").set_hl(active_palette)
 end
 
+--- 用户改 'background' 时，变体跟着切：light -> paper，dark -> 最近用过的深色变体。
+---@param bg string
+---@return string
+local function variant_for_background(bg)
+  if bg == "light" then
+    return "paper"
+  end
+  return last_dark_variant or "default"
+end
+
+--- 把变体声明的 'background' 同步给 Neovim。
+--- 不能在 load 期间直接写：改 'background' 会让 Neovim 重入 colors/loong.lua，
+--- 重入里再写就会把 colors_name 清空、主题整个掉回 Neovim 默认色。
+--- 所以等本次 sourcing 结束、回调栈退出后再写；重入的那次 load 会从
+--- last_background 认出这是背景切换，按新背景选变体并收敛，不会来回弹。
+---
+--- syncing_background 只是防御：正常路径下重入走 bg_changed 分支、根本不会调到这里，
+--- 所以它不是必需；留着是为了「重入没有 last_background 差异」这种意外情况下不来回弹。
+---@param want? string "light" | "dark"
+local function sync_background(want)
+  if not want or want == vim.o.background then
+    return
+  end
+  vim.schedule(function()
+    if syncing_background or want == vim.o.background then
+      return
+    end
+    local name = tostring(vim.g.colors_name or "")
+    if name ~= "loong" and not name:match("^loong%-") then
+      return -- 已经切到别的配色，不要抢 'background'
+    end
+    syncing_background = true
+    local ok, err = pcall(function()
+      vim.o.background = want
+    end)
+    syncing_background = false
+    if not ok then
+      vim.notify("loong: 设置 background 失败: " .. tostring(err), vim.log.levels.ERROR)
+    end
+  end)
+end
+
 --- 应用主题。`colors/loong.lua` 会调用它；也可以手动 `require("loong").load()`。
 --- opts.variant 若提供，仅本次渲染生效，不写入持久 config（供
 --- `colors/loong-blade.lua` 预览 blade，避免「看过 blade 后被粘住」）。
@@ -98,16 +146,27 @@ function M.load(opts)
 
   vim.o.termguicolors = true
 
-  local effective, palette = resolve(transient_variant)
+  -- 用户改 'background' 会让 Neovim 重入本函数。此时按新背景选变体（light -> paper，
+  -- dark -> 上次的深色变体），并且不要再把 background 改回去。
+  local bg_changed = last_background ~= nil and vim.o.background ~= last_background
+  local effective, palette
+  if bg_changed then
+    local target = variant_for_background(vim.o.background)
+    effective, palette = resolve(target)
+    effective.variant = target
+  else
+    effective, palette = resolve(transient_variant)
+    -- 手动重载（:Loong reload / require("loong").load()）时 variant 来自持久配置。
+    -- 若它声明的背景与用户当前的 'background' 不一致，按当前背景选变体；否则
+    -- `:set background=light` 之后一次重载就会把主题顶回深色（并顺手改回 background）。
+    if transient_variant == nil and (effective.background or "dark") ~= vim.o.background then
+      local target = variant_for_background(vim.o.background)
+      effective, palette = resolve(target)
+      effective.variant = target
+    end
+  end
   local variant = effective.variant
   active_variant = variant
-
-  -- 改 'background' 会让 Neovim 重新 source 当前 g:colors_name（可能递归回上一个
-  -- 变体，浅色/深色来回弹）。临时清空 colors_name 再改，改完复原，由本函数自己 set。
-  local saved_colors = vim.g.colors_name
-  vim.g.colors_name = nil
-  vim.o.background = effective.background or "dark"
-  vim.g.colors_name = saved_colors
 
   vim.cmd("hi clear")
   if vim.fn.exists("syntax_on") == 1 then
@@ -153,14 +212,30 @@ function M.load(opts)
 
   require("loong.command").setup()
 
-  -- 时辰跨档：切回 Neovim 或空闲时检查一次，只在换档时局部改点缀色。
+  -- 时辰跨档：切回 Neovim、空闲、回到终端/插入时都检查一次，只在换档时局部改点缀色。
+  -- CursorHold 在 insert / Terminal Mode 不触发，而 agent 用户常年待在 terminal 里，
+  -- 所以补 CursorHoldI / TermEnter / BufEnter，跨过时辰才能自动换色（仍然不用定时器）。
   local accent_group = vim.api.nvim_create_augroup("loong_accent", { clear = true })
-  vim.api.nvim_create_autocmd({ "FocusGained", "VimResume", "CursorHold" }, {
-    group = accent_group,
-    callback = function()
-      M.refresh_accent()
-    end,
-  })
+  vim.api.nvim_create_autocmd(
+    { "FocusGained", "VimResume", "CursorHold", "CursorHoldI", "TermEnter", "BufEnter" },
+    {
+      group = accent_group,
+      callback = function()
+        M.refresh_accent()
+      end,
+    }
+  )
+
+  -- 记下这次生效的背景 / 深色变体，供下一次背景切换认变体。
+  last_background = vim.o.background
+  if effective.background ~= "light" then
+    last_dark_variant = variant
+  end
+  -- 深色变体没有显式声明背景，按 dark 处理。只有「变体自带背景」（paper = light）
+  -- 或显式加载深色变体时才同步，且不在用户刚改背景的那次重入里改回去。
+  if not bg_changed then
+    sync_background(effective.background or "dark")
+  end
 
   -- 默认开启：盘龙 logo（snacks dashboard）与印章（lualine mode 段）。
   -- 都只在「用户没显式配」时生效，不覆盖用户自己的设置。

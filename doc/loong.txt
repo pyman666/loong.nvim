@@ -196,7 +196,9 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 注释提亮到 ≥ 4.5:1，非活动 pane 不压暗、关键字加粗。
 
 还有一个浅色变体 loong-paper（宣纸）：暖白纸底、墨色正文、朱砂点缀压暗，
-保证所有文字色对纸底 ≥ 4.5:1，并自动把 'background' 切到 light。 >vim
+保证所有文字色对纸底 ≥ 4.5:1，并自动把 'background' 切到 light。手切
+'background' 也会跟着换变体：light 切到 loong-paper，dark 回到上次用的深色
+变体（loong 或 loong-blade）。 >vim
     :colorscheme loong
     :colorscheme loong-blade
     :colorscheme loong-paper
@@ -221,6 +223,7 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
     :Loong active_border       翻转活动边框高亮
     :Loong pane_frame          翻转聚焦 pane 矩形框
     :Loong pane_frame_mode {v} 框显示模式 off | always | flash
+    :Loong pane_frame_edges {v} 框是否贴屏幕边缘 screen | shared
     :Loong italic_comments     翻转斜体注释
     :Loong bold_keywords       翻转关键字加粗
     :Loong terminal_colors     翻转 terminal 16 色
@@ -273,7 +276,7 @@ loong 就不会动它。
     选中/Visual  黛青     #23282B / #2E3A40
     结构边框     暗胭脂   #5E272C
     点睛（光标/框） 银朱  #F43E06
-    错误         夕阳红   #DE2A18
+    错误         夕阳红   #F0432A
     关键字       绛紫     #B06A80
     插入/警示    朱红     #FF4C00
     警告/数字    琥珀黄   #FEBA07
@@ -317,11 +320,17 @@ loong 就不会动它。
 
 健康检查 ~
     :checkhealth loong    检查版本、colors_name、当前变体、terminal 配色，
-                          并断言正文/注释/关键字/字符串/类型/错误的对比度。
+                          并断言 default/blade/paper 三种变体的对比度。
 
 终端 / 编辑器配套 ~
     extras/windows-terminal/*.json   Windows Terminal 配色方案
     extras/wezterm/*.toml            WezTerm [colors]
+    extras/ghostty/*                 Ghostty 主题
+    extras/alacritty/*.yml           Alacritty 配色
+    extras/tmux/*.conf               tmux 状态栏 / pane 边框
+    extras/lazygit/*.yml             lazygit gui.theme
+    extras/delta/*.gitconfig         delta diff 配色
+    extras/btop/*.theme              btop 主题
     改色板后用 scripts/gen-extras.lua 重新生成（色值来自 palette，不手抄）。
 
 =============================================================================

@@ -209,18 +209,29 @@ function M.apply_default()
     return
   end
   -- lualine 还没加载：等 VeryLazy / VimEnter 之后再补一次。
+  -- 只在第一次调用时挂，避免每次 `:Loong` 重载都多注册一组 autocmd。
+  if M._pending then
+    return
+  end
+  M._pending = true
+  local function retry()
+    M._pending = false
+    vim.schedule(apply)
+  end
   vim.api.nvim_create_autocmd("User", {
     pattern = "VeryLazy",
     once = true,
-    callback = function()
-      vim.schedule(apply)
-    end,
+    callback = retry,
   })
   vim.api.nvim_create_autocmd("VimEnter", {
     once = true,
-    callback = function()
-      vim.schedule(apply)
-    end,
+    callback = retry,
+  })
+  -- loong 在 VeryLazy / VimEnter 之后才加载时上面两个事件已经过去；
+  -- 补挂 LazyLoad，每次插件加载完再试一次（apply 只补空段，幂等）。
+  vim.api.nvim_create_autocmd("User", {
+    pattern = "LazyLoad",
+    callback = retry,
   })
 end
 

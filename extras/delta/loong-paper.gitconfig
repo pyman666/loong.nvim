@@ -1,0 +1,18 @@
+# loong-paper（generated from lua/loong/palette.lua）
+[delta]
+    minus-style = syntax "#F0CFCA"
+    minus-emph-style = syntax "#9E6B4A"
+    minus-empty-line-marker-style = syntax "#C9B79A"
+    plus-style = syntax "#D4E6D2"
+    plus-emph-style = syntax "#1E6B45"
+    plus-empty-line-marker-style = syntax "#D4E6D2"
+    line-numbers-minus-style = "#B23A2E"
+    line-numbers-zero-style = "#566568"
+    line-numbers-plus-style = "#3E6B45"
+    line-numbers-left-style = "#9E6B4A"
+    line-numbers-right-style = "#9E6B4A"
+    file-style = "#786000" bold
+    file-decoration-style = "#9E6B4A"
+    hunk-header-style = "file line-number syntax"
+    hunk-header-decoration-style = "#9E6B4A"
+    commit-decoration-style = "#9E6B4A"

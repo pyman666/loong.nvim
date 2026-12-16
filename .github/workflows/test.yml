@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 插件要求 0.12+（fillchars 的 horizup/horizdown/verthoriz 与 winborder 都是 0.12 才有）。
+        # v0.12.0 守住最低支持版本，stable 覆盖最新稳定版（0.11.x 已不该跑这个仓库）。
+        neovim: [v0.12.0, stable, nightly]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+      - name: 加载 / 对比度 / 边框几何
+        run: |
+          nvim --version | head -n 3
+          nvim --headless --clean -l tests/load.lua
+          nvim --headless --clean -l tests/contrast.lua
+          nvim --headless --clean -l tests/frame.lua
+      - name: extras 与色板一致
+        run: |
+          nvim --headless --clean --cmd "set rtp+=." \
+            -c "luafile scripts/gen-extras.lua" -c qa
+          if [ -n "$(git status --porcelain -- extras/)" ]; then
+            echo "extras/ 与 palette 不同步，请重新生成并提交："
+            git status --porcelain -- extras/
+            git diff -- extras/
+            exit 1
+          fi

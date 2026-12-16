@@ -29,7 +29,7 @@
 | 主背景 | 墨 | `#0B0B0D` |
 | 结构边框 | 暗胭脂 | `#5E272C` |
 | 点睛（光标/活动框） | 银朱（默认） | `#F43E06` |
-| 错误 | 夕阳红 | `#DE2A18` |
+| 错误 | 夕阳红 | `#F0432A` |
 | 关键字 | 绛紫 | `#B06A80` |
 | 数字/警告 | 琥珀黄 | `#FEBA07` |
 | 函数/标题 | 缃色 | `#F0C239` |
@@ -202,6 +202,9 @@ require("loong").setup({
 还有一个浅色变体 `loong-paper`（宣纸）：暖白纸底、墨色正文、朱砂点缀压暗，保证所有
 文字色对纸底 ≥ 4.5:1。适合白天/投屏用；会自动把 `background` 切到 `light`。
 
+自己切 `background` 也会跟着换变体：`:set background=light` 切到 `loong-paper`，
+`:set background=dark` 回到上次用的深色变体（`loong` 或 `loong-blade`）。
+
 ```lua
 vim.cmd.colorscheme("loong")        -- 默认（深色）
 vim.cmd.colorscheme("loong-blade")  -- 高对比（深色）
@@ -237,7 +240,8 @@ colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 
 `loong.util` 还提供 `blend` / `lighten` / `darken` / `luminance`。
 
-`:checkhealth loong` 会检查加载、当前变体、terminal 配色和正文对比度。
+`:checkhealth loong` 会检查加载、当前变体、terminal 配色，并断言 default / blade / paper
+三种变体的对比度。
 
 ## 终端 / 编辑器配套
 
@@ -245,6 +249,12 @@ colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 
 - `extras/windows-terminal/*.json` — Windows Terminal 配色方案
 - `extras/wezterm/*.toml` — WezTerm 的 `[colors]`
+- `extras/ghostty/*` — Ghostty 主题
+- `extras/alacritty/*.yml` — Alacritty 配色
+- `extras/tmux/*.conf` — tmux 状态栏 / pane 边框配色（`source-file` 引入）
+- `extras/lazygit/*.yml` — lazygit 的 `gui.theme`
+- `extras/delta/*.gitconfig` — delta diff 配色（`[delta]` 段）
+- `extras/btop/*.theme` — btop 主题
 
 改色板后重新生成：
 
@@ -268,6 +278,7 @@ nvim --headless --clean --cmd "set rtp+=." \
 :Loong active_border                    翻转活动分隔线高亮
 :Loong pane_frame                       翻转聚焦 pane 矩形框
 :Loong pane_frame_mode flash|always|off 框亮多久
+:Loong pane_frame_edges screen|shared    框是否贴屏幕边缘
 :Loong italic_comments                  翻转斜体注释
 :Loong bold_keywords                    翻转关键字加粗
 :Loong terminal_colors                  翻转 terminal 16 色

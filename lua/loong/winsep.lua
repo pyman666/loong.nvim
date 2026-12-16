@@ -233,9 +233,28 @@ local function layout()
   if showtabline == 2 or (showtabline == 1 and #vim.api.nvim_list_tabpages() > 1) then
     min_row = 1
   end
-  local max_row = vim.o.lines - vim.o.cmdheight - 1
+  -- 最后一条「内容行」：命令行上面还有 statusline 时再退一行。
+  -- ls=2 每个窗口都有自己的 statusline；ls=1 只在多窗口时有（实测上下、
+  -- 左右分屏都一样，最底下那个窗口也会让出那一行）；ls=3 只有全局那一条。
+  -- 无论哪种，可以写字的最底一行都是 lines - cmdheight - 1 再减 1。
+  -- 注意只数真实窗口：边框浮窗也会出现在 tabpage_list_wins 里，不能算进来。
+  local multi = #wins > 1
+  local has_statusline = vim.o.laststatus >= 2 or (vim.o.laststatus == 1 and multi)
+  local per_window_statusline = vim.o.laststatus == 2 or (vim.o.laststatus == 1 and multi)
+  local max_row = vim.o.lines - vim.o.cmdheight - 1 - (has_statusline and 1 or 0)
   local reserve = state.mode == "always"
   local need_winbar = false
+  -- ls=1/2 时，上下相邻两窗之间那一行是「上面那个窗口的 statusline」，
+  -- 不是分隔线。横边落到那一行会盖住状态栏文字，所以收回聚焦 pane 自己的
+  -- 首/末内容行（always 模式再用 winbar 把顶边腾到真行上）。ls=3 那一行是
+  -- 普通分隔行，照画不误。
+  if per_window_statusline and top and top == row - 1 and row > min_row then
+    top = row
+    need_winbar = reserve
+  end
+  if has_statusline and bottom and bottom == row + h then
+    bottom = row + h - 1
+  end
   if top and top < min_row then
     top = row -- 落到 tabline 行上：退到 pane 自己的顶行
     need_winbar = reserve
@@ -245,13 +264,8 @@ local function layout()
   if top and top > max_row then
     top = nil
   end
-  if bottom then
-    if bottom > max_row then
-      bottom = max_row -- 落到命令行行上：退到最后一个可用行
-    end
-    if vim.o.laststatus == 3 and bottom == max_row then
-      bottom = max_row - 1 -- 全局 statusline 行：退一行，保住状态栏
-    end
+  if bottom and bottom > max_row then
+    bottom = max_row -- 落到 statusline / 命令行行上：退到最后一个内容行
   end
   if not (top or bottom or left or right) then
     return nil

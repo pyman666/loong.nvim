@@ -1,0 +1,29 @@
+# loong-blade（generated from lua/loong/palette.lua）
+colors:
+  primary:
+    background: '#050507'
+    foreground: '#F6F0E6'
+  cursor:
+    text: '#050507'
+    cursor: '#FF5A1F'
+  selection:
+    text: '#F6F0E6'
+    background: '#23282B'
+  normal:
+    black: '#050507'
+    red: '#FF3B2E'
+    green: '#8FB072'
+    yellow: '#E29C45'
+    blue: '#177CB0'
+    magenta: '#B06A80'
+    cyan: '#19C29D'
+    white: '#E2EFF0'
+  bright:
+    black: '#9AA6A8'
+    red: '#FF5A1F'
+    green: '#D2F585'
+    yellow: '#FFC81E'
+    blue: '#5FA6CC'
+    magenta: '#C98375'
+    cyan: '#D2F585'
+    white: '#F6F0E6'

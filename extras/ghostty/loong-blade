@@ -1,0 +1,23 @@
+# loong-blade（generated from lua/loong/palette.lua）
+background = #050507
+foreground = #F6F0E6
+cursor-color = #FF5A1F
+cursor-text = #050507
+selection-background = #23282B
+selection-foreground = #F6F0E6
+palette = 0=#050507
+palette = 1=#FF3B2E
+palette = 2=#8FB072
+palette = 3=#E29C45
+palette = 4=#177CB0
+palette = 5=#B06A80
+palette = 6=#19C29D
+palette = 7=#E2EFF0
+palette = 8=#9AA6A8
+palette = 9=#FF5A1F
+palette = 10=#D2F585
+palette = 11=#FFC81E
+palette = 12=#5FA6CC
+palette = 13=#C98375
+palette = 14=#D2F585
+palette = 15=#F6F0E6

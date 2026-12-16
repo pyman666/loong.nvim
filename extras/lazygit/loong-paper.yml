@@ -1,0 +1,29 @@
+# loong-paper（generated from lua/loong/palette.lua）
+gui:
+  theme:
+    activeBorderColor:
+      - "#AD362A"
+      - bold
+    inactiveBorderColor:
+      - "#9E6B4A"
+    searchingActiveBorderColor:
+      - "#8A5A00"
+      - bold
+    optionsTextColor:
+      - "#2B5D80"
+    selectedLineBgColor:
+      - "#D8CCB6"
+    inactiveViewSelectedLineBgColor:
+      - "#E9DFCC"
+    cherryPickedCommitFgColor:
+      - "#205A78"
+    cherryPickedCommitBgColor:
+      - "#E9DFCC"
+    markedBaseCommitFgColor:
+      - "#205A78"
+    markedBaseCommitBgColor:
+      - "#8A5A00"
+    unstagedChangesColor:
+      - "#B23A2E"
+    defaultFgColor:
+      - "#1B1A18"

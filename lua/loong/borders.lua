@@ -51,6 +51,24 @@ local function parse(s)
   return map
 end
 
+-- 0.12 之前的 'fillchars' 只认 vert / vertleft / vertright / horiz，
+-- 写入 horizup / horizdown / verthoriz 会直接报 E474。目标版本是 0.12+，
+-- 但在旧版本上仍要让 `:colorscheme loong` 能加载（降级成只有竖线和横线）。
+local LEGACY_FILLKEYS = { vert = true, vertleft = true, vertright = true, horiz = true }
+
+local function supported(chars)
+  if vim.fn.has("nvim-0.12") == 1 then
+    return chars
+  end
+  local out = {}
+  for k, v in pairs(chars) do
+    if LEGACY_FILLKEYS[k] then
+      out[k] = v
+    end
+  end
+  return out
+end
+
 local function encode(map)
   local out = {}
   for k, v in pairs(map) do
@@ -69,7 +87,7 @@ local function apply_fillchars(chars)
     saved_fillchars = cur
   end
   local map = parse(cur)
-  for k, v in pairs(chars) do
+  for k, v in pairs(supported(chars)) do
     map[k] = v
   end
   vim.o.fillchars = encode(map)

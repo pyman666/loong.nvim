@@ -1,0 +1,29 @@
+# loong-paper（generated from lua/loong/palette.lua）
+colors:
+  primary:
+    background: '#F3EBDD'
+    foreground: '#1B1A18'
+  cursor:
+    text: '#F3EBDD'
+    cursor: '#AD362A'
+  selection:
+    text: '#1B1A18'
+    background: '#D8CCB6'
+  normal:
+    black: '#1B1A18'
+    red: '#B23A2E'
+    green: '#3E6B45'
+    yellow: '#8B5A1A'
+    blue: '#205A78'
+    magenta: '#8C4A5F'
+    cyan: '#13705E'
+    white: '#E9DFCC'
+  bright:
+    black: '#566568'
+    red: '#AD362A'
+    green: '#2E6B3B'
+    yellow: '#8A5A00'
+    blue: '#2B5D80'
+    magenta: '#8B4A3F'
+    cyan: '#13705E'
+    white: '#F3EBDD'

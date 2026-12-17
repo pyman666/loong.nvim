@@ -134,7 +134,7 @@ LazyVim：把上面的 spec 放进 `lua/plugins/`，并在 `lua/config/lazy.lua`
 ```lua
 require("loong").setup({
   transparent = false,        -- true: Normal bg = NONE
-  border = "lattice",         -- "lattice" | "gap" | "none"
+  border = "meander",         -- "meander" | "lattice" | "ice" | "gap" | "none"
   winborder = "rounded",      -- 浮窗边框：none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
@@ -146,7 +146,7 @@ require("loong").setup({
   },
   terminal_colors = true,     -- 写入 terminal_color_0..15
   dim_inactive = true,        -- 非活动窗口背景压暗
-  active_border = true,       -- 活动 pane 分隔线用更亮的银朱
+  active_border = false,      -- 可选：活动 pane 分隔线改点缀色（默认关，分隔线一律用主题色）
   pane_frame = true,          -- 给聚焦 pane 画一圈框（原生浮窗实现）
   pane_frame_mode = "flash",  -- "flash" 焦点换过去亮约两秒后收（默认）| "always" 一直开 | "off" 不画
   pane_frame_edges = "screen", -- "screen" 贴屏幕边也画（默认，框完整）| "shared" 只画窗间分隔线
@@ -165,7 +165,8 @@ require("loong").setup({
 两种观感，可同时开：
 
 - **`border = "meander"`**（默认，原生）：split 之间画双线回纹盒线（`║ ═ ╬`），是两窗之间
-  的**分隔线**；`"lattice"` 为单线盒线（`┃ ━ ╋`）。Neovim 的 split 固定只有 1 格，做不出完整矩形。
+  的**分隔线**；`"lattice"` 为单线盒线（`┃ ━ ╋`），`"ice"` 换成断续线（`┊ ┄`）作冰裂纹。
+  Neovim 的 split 固定只有 1 格，做不出完整矩形。
 - **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
   沿**聚焦 pane** 画一圈框（银朱）。`frame_corner` 选形状：`"meander"`（默认，
   `╔╗╚╝` 回纹角）、`"square"`（`┌┐└┘` 方角）、`"round"`（`╭╮╰╯` 圆角）。
@@ -188,7 +189,8 @@ require("loong").setup({
 |---|---|
 | `"meander"`（默认） | `║ ═ ╠ ╣ ╩ ╦ ╬` 双线回纹盒线，split 拐角相连 |
 | `"lattice"` | `┃ ━ ┫ ┣ ┻ ┳ ╋` 单线盒线，split 拐角相连 |
-| `"gap"` | 分隔格用空格 + 暗胭脂背景，视觉上是一条暗红留白 |
+| `"ice"` | `┊ ┄` 断续线，像冰面裂纹；Box Drawing 没有虚线拐角，交汇处只能退成 `┼` |
+| `"gap"` | `█ ▄` 实心条：竖边整块、横边半块（字符格是 1:2，不这样横条会粗一倍），像一条暗红留白 |
 | `"none"` | 不覆盖 `fillchars`（切回时还原主题改过的分隔字符），分隔线仍使用主题色 |
 
 > Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；屏幕最外沿也没有外框。
@@ -268,7 +270,7 @@ nvim --headless --clean --cmd "set rtp+=." \
 运行时调整，无需重启：
 
 ```
-:Loong border meander|lattice|gap|none  边框样式
+:Loong border meander|lattice|ice|gap|none  边框样式
 :Loong winborder rounded|...            浮窗边框
 :Loong frame_corner meander|square|round  pane 框四角
 :Loong variant default|blade|paper      切换变体

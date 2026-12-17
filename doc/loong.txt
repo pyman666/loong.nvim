@@ -76,7 +76,7 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
       },
       terminal_colors = true,  -- 写入 terminal_color_0..15
       dim_inactive = true,     -- 非活动窗口背景压暗
-      active_border = true,    -- 活动 pane 分隔线用更亮的银朱
+      active_border = false,   -- 活动 pane 分隔线改点缀色（默认关）
       pane_frame = true,       -- 给聚焦 pane 画一圈框
       pane_frame_mode = "flash", -- flash 亮约两秒后收（默认）| always | off
       pane_frame_edges = "screen", -- screen 贴屏幕边画；shared 只画窗间线
@@ -96,10 +96,14 @@ transparent ~
 
                                               *loong-config-active_border*
 active_border ~
-    true（默认）时用 window-local 的 |winhighlight| 给当前窗口把分隔线映射
-    到更亮的银朱（LoongWinSepActive），非活动 pane 保持暗色。原生实现，
-    不需要 colorful-winsep 之类的插件。只动 WinSeparator / VertSplit，
-    会保留用户其它 winhighlight 项；关掉时还原这两个键的原值。
+    false（默认）时所有分隔线一律用主题色（暗胭脂），不区分活动/非活动 pane。
+    true 时用 window-local 的 |winhighlight| 给当前窗口把分隔线映射到点缀色
+    （LoongWinSepActive），非活动 pane 保持暗色。原生实现，不需要
+    colorful-winsep 之类的插件。只动 WinSeparator / VertSplit，会保留用户
+    其它 winhighlight 项；关掉时还原这两个键的原值。
+    注意：Neovim 按「分隔线归属的那个窗口」取高亮，而分隔线归属它右侧/下方
+    的窗口，所以只有聚焦窗左上两侧的分隔线会变色，其余仍是主题色，混排布局
+    下看起来会不对称——想要一致就保持默认的 false。
 
                                               *loong-config-pane_frame*
 pane_frame ~
@@ -128,7 +132,7 @@ pane_frame ~
     注意浮窗本身不算 pane：只有真实窗口时才画框，打开 hover /
     notify 等浮窗不会触发或残留边框。`:Loong pane_frame` 可开关。
 
-    注意区别：|loong-border| 的 meander/lattice 是两窗之间的「分隔线」
+    注意区别：|loong-border| 的 meander/lattice/ice 是两窗之间的「分隔线」
     （Neovim split 固定 1 格，做不出完整矩形）；pane_frame 才是「聚焦 pane
     一圈框」。两者可同时开。只要一个窗口时不画框。
 
@@ -176,7 +180,11 @@ accent ~
 
     "meander"（默认）  `║ ═ ╠ ╣ ╩ ╦ ╬` 双线回纹盒线，split 拐角相连。
     "lattice"         `┃ ━ ┫ ┣ ┻ ┳ ╋` 单线盒线，split 拐角相连。
-    "gap"             分隔格用空格 + 暗胭脂背景，视觉上是一条暗红留白。
+    "ice"             `┊ ┄ ┼` 断续线，像冰面裂纹；Box Drawing 没有虚线
+                      拐角，交汇处只能退成实线 ┼。
+    "gap"             实心条 `█ ▄`：竖边用整块、横边用半块，横竖一样粗
+                      （字符格宽高 1:2，整格铺满时横条会粗一倍），观感
+                      是一条暗红留白。
     "none"            不覆盖 |fillchars|（切回 none 时还原改过的分隔字符），
                       分隔线仍使用主题的红/暗色。
 
@@ -185,7 +193,7 @@ accent ~
 v1 不做。
 
 分隔线 vs 矩形框 ~
-    meander / lattice / gap 画的是两窗之间的「分隔线」。想要「聚焦 pane
+    meander / lattice / ice / gap 画的是两窗之间的「分隔线」。想要「聚焦 pane
     一圈完整的框」，用 |loong-config-pane_frame|（默认开）。两者可同时开；
     只想用矩形框：`border = "none"` + `pane_frame = true`。
 

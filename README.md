@@ -141,7 +141,7 @@ LazyVim: drop the spec above into `lua/plugins/` and point
 ```lua
 require("loong").setup({
   transparent = false,        -- true: Normal bg = NONE
-  border = "meander",         -- "meander" | "lattice" | "gap" | "none"
+  border = "meander",         -- "meander" | "lattice" | "ice" | "gap" | "none"
   winborder = "rounded",      -- float border: none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
@@ -153,7 +153,7 @@ require("loong").setup({
   },
   terminal_colors = true,     -- populate terminal_color_0..15
   dim_inactive = true,        -- dim inactive window backgrounds
-  active_border = true,       -- brighter vermilion for the active pane separator
+  active_border = false,      -- opt-in: tint the focused pane's separators with the accent
   pane_frame = true,          -- frame around the focused pane (native floats)
   pane_frame_mode = "flash",  -- "flash" (light up ~2s on focus, default) | "always" | "off"
   pane_frame_edges = "screen", -- "screen": draw at screen edges too (default, complete frame) | "shared": real window seams only
@@ -173,7 +173,8 @@ Two looks, usable together:
 
 - **`border = "meander"`** (default, native): double-line box drawing (`║ ═ ╬`) between
   splits — a **separator** between two windows. `"lattice"` uses single-line box drawing
-  (`┃ ━ ╋`). A Neovim split is always exactly one cell, so it cannot form a complete rectangle.
+  (`┃ ━ ╋`); `"ice"` switches to dashed lines (`┊ ┄`) for a cracked-ice look. A Neovim
+  split is always exactly one cell, so it cannot form a complete rectangle.
 - **`pane_frame = true`** (default): borrows from colorful-winsep.nvim, using
   `nvim_open_win` to draw a frame around the **focused pane** (vermilion).
   `frame_corner` picks the shape: `"meander"` (default, `╔╗╚╝`), `"square"` (`┌┐└┘`)
@@ -200,7 +201,8 @@ Toggle at runtime with `:Loong pane_frame`, switch how long it stays with
 |---|---|
 | `"meander"` (default) | Double-line box drawing `║ ═ ╠ ╣ ╩ ╦ ╬`; split corners join up |
 | `"lattice"` | Single-line box drawing `┃ ━ ┫ ┣ ┻ ┳ ╋`; split corners join up |
-| `"gap"` | The separator cell uses a space plus a muted rouge background, reading as a dark-red gutter |
+| `"ice"` | Dashed box drawing `┊ ┄` — reads as cracks in ice rather than a wooden lattice. Box Drawing has no dashed junctions, so crossings fall back to `┼` |
+| `"gap"` | Solid bar `█ ▄`: full block for vertical, half block for horizontal, so both read equally thick — a dark-red gutter |
 | `"none"` | Leaves `fillchars` untouched (restores the separator glyphs the theme changed when switching back); separators still use theme colors |
 
 > A Neovim split is fixed at one cell, so a true multi-cell gap is not natively possible;
@@ -285,7 +287,7 @@ nvim --headless --clean --cmd "set rtp+=." \
 Runtime tweaks, no restart needed:
 
 ```
-:Loong border meander|lattice|gap|none  border style
+:Loong border meander|lattice|ice|gap|none  border style
 :Loong winborder rounded|...            float border
 :Loong frame_corner meander|square|round  focused-pane frame corners
 :Loong variant default|blade|paper      switch variant

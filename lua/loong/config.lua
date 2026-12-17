@@ -3,7 +3,7 @@ local M = {}
 
 M.defaults = {
   transparent = false, -- true: Normal bg = NONE
-  border = "meander", -- "meander" | "lattice" | "gap" | "none"
+  border = "meander", -- "meander" | "lattice" | "ice" | "gap" | "none"
   winborder = "rounded", -- 浮窗边框：none/single/double/rounded/solid/shadow
   italic_comments = true,
   bold_keywords = false,
@@ -12,7 +12,7 @@ M.defaults = {
   styles = {},
   terminal_colors = true,
   dim_inactive = true, -- 非活动窗口背景压暗
-  active_border = true, -- 活动 pane 边框用更亮的银朱（winhighlight 实现）
+  active_border = false, -- 活动 pane 分隔线改用点缀色（winhighlight 实现，默认关；开启后只有聚焦窗左上两侧的分隔线会变色）
   pane_frame = true, -- 沿聚焦 pane 画框（原生浮窗实现）
   pane_frame_mode = "flash", -- 显示模式：flash（亮约 2 秒后收，默认）| always（一直开）| off（不画）
   pane_frame_edges = "screen", -- "screen"（贴屏幕边也画，默认，保证框可见）| "shared"（只画窗间分隔线）

@@ -111,6 +111,10 @@ function M.apply(opts, palette)
     Substitute = { fg = p.bg, bg = p.red, bold = true },
     MatchParen = { fg = p.gold, bg = p.dousha, bold = true },
     SnippetTabstop = { link = "Search" },
+    -- flash.nvim 自己只建 link（default = true），不需要为它单独建组：
+    -- FlashLabel → Substitute、FlashMatch → Search、FlashCurrent → IncSearch、
+    -- FlashBackdrop → Comment、FlashPrompt → MsgArea、FlashCursor → Cursor。
+    -- 上面这些组都已定义，标签出来就是「夕阳红底 + 墨字」，跟主题一致。
 
     NonText = { fg = p.muted2 },
     EndOfBuffer = { fg = p.bg },

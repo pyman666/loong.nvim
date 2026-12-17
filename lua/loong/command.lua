@@ -8,7 +8,7 @@ local function reload()
   require("loong").load({ variant = require("loong").active() })
 end
 
-local BORDER_VALUES = { "lattice", "meander", "gap", "none" }
+local BORDER_VALUES = { "lattice", "meander", "ice", "gap", "none" }
 local WINBORDER_VALUES = { "none", "single", "double", "rounded", "solid", "shadow" }
 local FRAME_CORNER_VALUES = { "round", "square", "meander" }
 local FRAME_MODE_VALUES = { "off", "always", "flash" }
@@ -48,7 +48,7 @@ end
 local handlers = {
   border = function(arg)
     if not vim.tbl_contains(BORDER_VALUES, arg) then
-      vim.notify("loong: border 取值 lattice | meander | gap | none", vim.log.levels.WARN)
+      vim.notify("loong: border 取值 lattice | meander | ice | gap | none", vim.log.levels.WARN)
       return
     end
     cfg.set("border", arg)

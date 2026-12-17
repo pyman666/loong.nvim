@@ -25,15 +25,29 @@ local MEANDER = {
   verthoriz = "╬",
 }
 
--- 留白风格：分隔格用空格，靠背景色形成「gap」
+-- 冰裂纹：断续线，读起来是冰面裂纹而不是实木格栅。
+-- Box Drawing 里没有虚线拐角，所以竖向用 ┊、横向用 ┄，交汇处只能退成 ┼。
+local ICE = {
+  vert = "┊",
+  vertleft = "┊",
+  vertright = "┊",
+  horiz = "┄",
+  horizup = "┄",
+  horizdown = "┄",
+  verthoriz = "┼",
+}
+
+-- 留白风格：分隔格铺满颜色形成「gap」
+-- 字符格是 8x16（宽:高 = 1:2），整格铺满时横条会比竖条粗一倍，所以竖边用
+-- 整块 █、横边用半块 ▄，两者都占 8px，横竖一样粗。
 local GAP = {
-  vert = " ",
-  vertleft = " ",
-  vertright = " ",
-  horiz = " ",
-  horizup = " ",
-  horizdown = " ",
-  verthoriz = " ",
+  vert = "█",
+  vertleft = "█",
+  vertright = "█",
+  horiz = "▄",
+  horizup = "█",
+  horizdown = "█",
+  verthoriz = "█",
 }
 
 local THEME_FILLKEYS = {
@@ -114,7 +128,7 @@ local active_original = {} -- win -> { WinSeparator = value|nil, VertSplit = val
 
 -- 当前生效的 opts。异步回调只读这里，避免旧一次 load 的闭包在切开关后
 -- 把活动边框又贴回去。
-local current = { active_border = true }
+local current = { active_border = false }
 
 local function get_winhl(win)
   return vim.api.nvim_get_option_value("winhighlight", { win = win })
@@ -210,10 +224,10 @@ end
 function M.set_active(palette, opts)
   local p = palette or require("loong.palette")
   opts = opts or current or {}
-  vim.api.nvim_set_hl(0, ACTIVE_GROUP, {
-    fg = p.border_active,
-    bg = opts.transparent and "NONE" or p.bg,
-  })
+  -- gap 是实心条：分隔线观感全由字符本身承担（竖 █ / 横 ▄），
+  -- 背景必须跟其它风格一致，否则活动窗那一行会变成一条纯底色。
+  local bg = opts.transparent and "NONE" or p.bg
+  vim.api.nvim_set_hl(0, ACTIVE_GROUP, { fg = p.border_active, bg = bg })
 end
 
 function M.apply(opts, palette)
@@ -229,19 +243,17 @@ function M.apply(opts, palette)
     apply_fillchars(GAP)
   elseif style == "meander" then
     apply_fillchars(MEANDER)
+  elseif style == "ice" then
+    apply_fillchars(ICE)
   else
     apply_fillchars(LATTICE)
   end
 
-  if style == "gap" then
-    -- 实心红条，视觉上是一条红色留白
-    vim.api.nvim_set_hl(0, "WinSeparator", { fg = p.border, bg = p.border })
-  else
-    vim.api.nvim_set_hl(0, "WinSeparator", {
-      fg = p.border,
-      bg = opts.transparent and "NONE" or p.bg,
-    })
-  end
+  -- 各风格的分隔线都只改字符，颜色统一用暗胭脂（gap 的粗细也由字符决定）
+  vim.api.nvim_set_hl(0, "WinSeparator", {
+    fg = p.border,
+    bg = opts.transparent and "NONE" or p.bg,
+  })
   vim.api.nvim_set_hl(0, "VertSplit", { link = "WinSeparator" })
 
   -- 活动 pane 用更亮的点缀色

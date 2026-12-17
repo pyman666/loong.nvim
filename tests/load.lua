@@ -40,6 +40,31 @@ for _, args in ipairs({ "info", "reload", "pane_frame_edges shared", "pane_frame
   t.ok(ok, (":Loong %s 报错: %s"):format(args, tostring(err)))
 end
 
+-- 冰裂纹：fillchars 换成断续线，切回 meander 能换回来
+pcall(cmd.run, "border ice")
+t.ok(vim.o.fillchars:find("vert:┊", 1, true) ~= nil, "border=ice 写入断续竖线")
+t.ok(vim.o.fillchars:find("horiz:┄", 1, true) ~= nil, "border=ice 写入断续横线")
+pcall(cmd.run, "border meander")
+t.ok(vim.o.fillchars:find("vert:║", 1, true) ~= nil, "border=meander 换回双线")
+
+-- 分隔线颜色：默认一律用主题色（active_border 默认关，不跟时辰点缀色走）；
+-- gap 是实心条，字符格宽高 1:2，竖边必须用整块 █、横边用半块 ▄ 才一样粗。
+local cfg = require("loong.config")
+local pal = require("loong.colors").get()
+t.eq(cfg.defaults.active_border, false, "active_border 默认应为 false")
+pcall(cmd.run, "border gap")
+local sep = vim.api.nvim_get_hl(0, { name = "WinSeparator" })
+t.eq(sep.fg, tonumber(pal.border:sub(2), 16), "border=gap 时 WinSeparator 用暗胭脂")
+t.ok(vim.o.fillchars:find("vert:█", 1, true) ~= nil, "border=gap 竖边用整块")
+t.ok(vim.o.fillchars:find("horiz:▄", 1, true) ~= nil, "border=gap 横边用半块")
+pcall(cmd.run, "active_border")
+t.eq(cfg.get().active_border, true, ":Loong active_border 应能打开")
+local act = vim.api.nvim_get_hl(0, { name = "LoongWinSepActive" })
+t.eq(act.bg, sep.bg, "active_border 开时分隔条底色不能变成纯底色")
+pcall(cmd.run, "active_border")
+t.eq(cfg.get().active_border, false, ":Loong active_border 应能关回")
+pcall(cmd.run, "border meander")
+
 -- 背景切换后 reload 不能把 'background' 顶回去（:set bg=light -> paper 必须留在 paper）
 vim.o.background = "light"
 vim.wait(200, function()

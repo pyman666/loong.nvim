@@ -34,6 +34,14 @@ function M.active()
   return active_variant
 end
 
+--- 当前正在显示的色板（`load` 之后才有值）。返回的就是 highlights / 边框实际在用的
+--- 那张表：已包含 `on_colors` 的改动与当前时辰的点缀色，重算拿不到这些。只读，
+--- 要改色请用 `on_colors` 钩子，不要原地改这张表。
+---@return table?
+function M.active_palette()
+  return active_palette
+end
+
 --- 计算生效配置：用户显式值 > 变体默认值 > 全局默认值。
 ---@param variant? string 本次渲染使用的变体（nil = 用 config.variant）
 ---@return table opts

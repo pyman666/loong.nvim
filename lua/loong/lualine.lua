@@ -168,6 +168,56 @@ local function is_loong_clock(comp)
   return false
 end
 
+-- 等 lualine 的补挂 autocmd：单独一个 augroup，apply 成功就整个注销。
+-- 不注销的话 User LazyLoad 会常驻，之后每加载一个插件都白跑一次 apply()。
+local WAIT_GROUP = "LoongLualineDefault"
+local waiting = false
+
+local function unwait()
+  waiting = false
+  pcall(vim.api.nvim_del_augroup_by_name, WAIT_GROUP)
+end
+
+---apply() 返回 true = lualine 已就绪（之后不必再试）；false = 还没加载，等事件再来。
+---@param apply fun(): boolean
+local function retry_until_ready(apply)
+  if apply() then
+    unwait()
+    return
+  end
+  -- lualine 还没加载：等 VeryLazy / VimEnter 之后再补一次。
+  if waiting then
+    return
+  end
+  waiting = true
+  local group = vim.api.nvim_create_augroup(WAIT_GROUP, { clear = true })
+  local function retry()
+    vim.schedule(function()
+      if apply() then
+        unwait()
+      end
+    end)
+  end
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "VeryLazy",
+    once = true,
+    callback = retry,
+  })
+  vim.api.nvim_create_autocmd("VimEnter", {
+    group = group,
+    once = true,
+    callback = retry,
+  })
+  -- loong 在 VeryLazy / VimEnter 之后才加载时上面两个事件已经过去；
+  -- 补挂 LazyLoad，每次插件加载完再试一次（apply 只补空段，幂等）。
+  vim.api.nvim_create_autocmd("User", {
+    group = group,
+    pattern = "LazyLoad",
+    callback = retry,
+  })
+end
+
 --- 把印章（mode 段）和中国时辰（右侧时间）设为默认（loong 零配置开启）。
 --- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章；lualine_z 为空则补一个
 --- 时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换。用户自己配过的段不动
@@ -205,34 +255,7 @@ function M.apply_default()
     end
     return true
   end
-  if apply() then
-    return
-  end
-  -- lualine 还没加载：等 VeryLazy / VimEnter 之后再补一次。
-  -- 只在第一次调用时挂，避免每次 `:Loong` 重载都多注册一组 autocmd。
-  if M._pending then
-    return
-  end
-  M._pending = true
-  local function retry()
-    M._pending = false
-    vim.schedule(apply)
-  end
-  vim.api.nvim_create_autocmd("User", {
-    pattern = "VeryLazy",
-    once = true,
-    callback = retry,
-  })
-  vim.api.nvim_create_autocmd("VimEnter", {
-    once = true,
-    callback = retry,
-  })
-  -- loong 在 VeryLazy / VimEnter 之后才加载时上面两个事件已经过去；
-  -- 补挂 LazyLoad，每次插件加载完再试一次（apply 只补空段，幂等）。
-  vim.api.nvim_create_autocmd("User", {
-    pattern = "LazyLoad",
-    callback = retry,
-  })
+  retry_until_ready(apply)
 end
 
 return M

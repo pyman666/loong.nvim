@@ -236,9 +236,12 @@ require("loong").setup({
 ```lua
 local colors = require("loong.colors")
 colors.red                -- 默认色板里的值
-colors.get().bg           -- 当前变体的值
+colors.get().bg           -- 当前变体的值（含 on_colors 的改动）
 colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 ```
+
+`colors.get()` 返回的就是主题实际在用的那张色板，所以能反映 `on_colors` 的改动。只读——
+高亮已经生成过了，直接改它会把主题弄成两半；要改色请用 `on_colors`。
 
 `loong.util` 还提供 `blend` / `lighten` / `darken` / `luminance`。
 

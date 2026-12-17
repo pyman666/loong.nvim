@@ -252,9 +252,12 @@ Read the active palette at runtime:
 ```lua
 local colors = require("loong.colors")
 colors.red                -- default palette value
-colors.get().bg           -- active variant's value
+colors.get().bg           -- active variant's value (includes on_colors edits)
 colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 ```
+
+`colors.get()` returns the palette the theme is actually using, so it reflects `on_colors` changes. Read it;
+don't mutate it (highlights are already generated) — use `on_colors` to change colours.
 
 `loong.util` also provides `blend`, `lighten`, `darken`, `luminance`.
 

@@ -191,4 +191,39 @@ winsep.setup(
 winsep.update()
 t.eq(#floats(), 0, "单窗口不应画边框")
 
+-- always 模式：浮窗（which-key / picker / LSP hover）抢焦点时不能拆框、不能还 winbar，
+-- 否则占行没了、内容区先上跳一行，关掉浮窗再下跳一行。
+vim.o.laststatus = 2
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+local cur = setup_layout("hsplit")
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "always", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+local before_count = #floats()
+t.eq(before_count, 4, "always 模式先画出四条边")
+t.eq(vim.api.nvim_get_option_value("winbar", { win = cur }), "%#Normal# ", "always 模式先占好 winbar")
+
+local float_buf = vim.api.nvim_create_buf(false, true)
+local float_win = vim.api.nvim_open_win(float_buf, true, {
+  relative = "editor",
+  row = 2,
+  col = 2,
+  width = 20,
+  height = 3,
+  style = "minimal",
+})
+winsep.update()
+t.eq(#floats(), before_count + 1, "浮窗聚焦时四条边仍在（只多出测试浮窗自己）")
+t.eq(vim.api.nvim_get_option_value("winbar", { win = cur }), "%#Normal# ", "浮窗聚焦时 winbar 不被还回去")
+
+vim.api.nvim_win_close(float_win, true)
+vim.api.nvim_set_current_win(cur)
+winsep.update()
+t.eq(#floats(), before_count, "关掉浮窗后边框恢复正常")
+t.eq(vim.api.nvim_get_option_value("winbar", { win = cur }), "%#Normal# ", "关掉浮窗后 winbar 仍占着")
+winsep.clear()
+
 t.done("tests/frame.lua")

@@ -5,13 +5,21 @@ local base = require("loong.palette")
 local M = { util = require("loong.util") }
 
 --- 当前显示变体的完整色板（含 terminal、时辰点缀色）。`default`/`blade`/`paper` 都适用。
+--- 加载过主题时返回的就是 highlights 实际使用的那张表（含 `on_colors` 的改动）；
+--- 返回的是主题自己的色板，只读——要改色请用 `on_colors`，不要原地改。
 ---@return table
 function M.get()
   local loong = require("loong")
+  -- 已加载：直接用 load() 真正应用的那张。重算的话拿不到 on_colors 改过的值，
+  -- 而且每次查询都要深拷贝整个色板（lualine 组件每次重绘都会问一次）。
+  local active = loong.active_palette and loong.active_palette()
+  if active then
+    return active
+  end
+  -- 还没 load()（例如在 colorscheme 之前查询）：按 load() 的规则现场算一份。
   local cfg = require("loong.config")
   local name = (loong.active and loong.active()) or cfg.get().variant
   local palette = require("loong.variants").resolve(name)
-  -- 时辰点缀由 load() 在 on_colors 之后应用；这里按同样的规则补齐，保证查询一致。
   require("loong.variants").apply_accent(
     palette,
     cfg.get().accent,

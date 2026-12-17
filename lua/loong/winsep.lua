@@ -194,9 +194,14 @@ local function screen_edges(row, col, h, w)
 end
 
 --- 计算聚焦窗口四周的边，返回 { edge = {row, col, w, h, text} } 或 nil
+---@return table|nil lay
+---@return boolean keep  true = 本次不该动边框（浮窗抢了焦点），保留上一帧
 local function layout()
   if vim.api.nvim_win_get_config(0).relative ~= "" then
-    return nil -- 聚焦的是浮窗，不画
+    -- 聚焦的是浮窗（which-key / LSP hover / picker 等）：浮窗是临时的，不画新框，
+    -- 但也不能当成「该收框」——收框会连占位 winbar 一起还回去，内容先上跳一行、
+    -- 关掉浮窗再跳回来。保留上一帧，等焦点回到真实窗口时再更新。
+    return nil, true
   end
 
   local wins = real_wins()
@@ -374,8 +379,11 @@ function M.update()
   end
   local bufs = ensure_bufs()
 
-  local lay = layout()
+  local lay, keep = layout()
   if not lay then
+    if keep then
+      return -- 浮窗抢了焦点：保留上一帧，别拆框、别还 winbar
+    end
     M.clear()
     return
   end

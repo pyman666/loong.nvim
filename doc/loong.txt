@@ -311,10 +311,14 @@ loong 就不会动它。
 公开色板 ~
     local colors = require("loong.colors")
     colors.red            -- 默认色板的值
-    colors.get().bg       -- 当前变体
+    colors.get().bg       -- 当前变体（主题实际在用的那张，含 on_colors 的改动）
+    require("loong").active_palette()  -- 同上；还没 load() 时为 nil
     local util = require("loong.util")
     util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
     util.blend / util.lighten / util.darken / util.luminance
+
+    注意：get() 返回的是主题自己那张色板，只读——直接改它会把高亮弄成两半
+    （高亮已经生成过了）。要改色请用 on_colors。
 
 启动页 logo（盘龙） ~
     loong 加载时自动把它设为 snacks.dashboard 的 header（已装 snacks 且你没

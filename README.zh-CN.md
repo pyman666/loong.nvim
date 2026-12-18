@@ -3,9 +3,7 @@
 [English](README.md) | **简体中文**
 
 <div align="center">
-  <img src="https://pbs.twimg.com/media/HZewQZGbwAAH-x_?format=png&name=large" alt="loong 效果图（一）" width="800" />
-  <br /><br />
-  <img src="https://pbs.twimg.com/media/HZewRWTbAAAf9Oh?format=jpg&name=large" alt="loong 效果图（二）" width="800" />
+  <img src="https://github.com/user-attachments/assets/9aab0196-776d-4005-ae45-28e74f3d70ae" alt="loong：玄龙" width="800" />
 </div>
 
 <div align="center">
@@ -22,32 +20,14 @@
 暗胭脂安静退后，关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，点睛色只在你聚焦
 的地方亮一下。
 
-## 色板
-
-| 角色 | 中文名 | HEX |
-|---|---|---|
-| 主背景 | 墨 | `#0B0B0D` |
-| 结构边框 | 暗胭脂 | `#5E272C` |
-| 点睛（光标/活动框） | 银朱（默认） | `#F43E06` |
-| 错误 | 夕阳红 | `#F0432A` |
-| 关键字 | 绛紫 | `#B06A80` |
-| 数字/警告 | 琥珀黄 | `#FEBA07` |
-| 函数/标题 | 缃色 | `#F0C239` |
-| 类型 | 群青 | `#4C8DAE` |
-| 字符串 | 竹青 | `#789262` |
-| 注释 | 苍 | `#75878A` |
-| 正文 | 缟 | `#EDE6DA` |
-
-点睛色会随当前时辰变化，见[时辰点缀](#时辰点缀)。
-
 ## 中国风元素
 
-除了配色，loong 还默认带几处中国风细节：启动页的盘龙 logo、状态栏的中国时辰，
-以及随时辰变化的点睛色。
+除了配色，loong 还默认带几处中国风细节，全部零配置：启动页的玄龙 logo、印章式模式段、
+状态栏的中国时辰、split 之间的盒线分隔，以及聚焦 pane 外面那圈框。
 
-### 盘龙 logo
+### 玄龙 logo
 
-loong 内置盘龙 ASCII 作为**默认** logo。加载时会自动把它设为 snacks.dashboard
+loong 内置玄龙 ASCII 作为**默认** logo。加载时会自动把它设为 snacks.dashboard
 的 `header`（已装 snacks 且你没显式设 header 时）——所以零配置就显示龙：
 
 ```lua
@@ -61,14 +41,53 @@ require("loong.logo").header()   -- 纯多行字符串
 require("loong.logo").snacks()   -- snacks.dashboard header
 ```
 
-header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛红）负责。
+header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛红）负责。龙的样子见最上面的主图。
+
+### 印章
+
+状态栏左侧的模式段是一方印章：一个字压在色块上，色块跟着模式变。零配置默认开。
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/6dd6af29-7904-4910-91db-e2237efa17f0" alt="loong 模式印章：挿 常 令 視 擇" width="700" />
+</div>
+
+| 印章 | Vim 模式 | 读音 | 取这个字的原因 |
+|---|---|---|---|
+| 常 | Normal | cháng | 平常——只是在移动 |
+| 挿 | Insert | chā | 插入（「插」的异体） |
+| 視 | Visual | shì | 看——正在选中 |
+| 令 | Command-line | lìng | 下令 |
+| 替 | Replace | tì | 替换 |
+| 擇 | Terminal | zé | 择取——终端任务接管了这个 Buffer |
+
+想保留 `NORMAL` / `INSERT` 纯文字，自己传 `sections.lualine_a = { "mode" }`
+（loong 就不会动它）。
 
 ### 中国时辰
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/a7e4b3a4-76b7-471f-b697-2b9479f3ea56" alt="loong 十二时辰" width="700" />
+</div>
 
 状态栏最右侧默认显示当前时辰（两小时一档，如「申時」），固定按中国时区
 （UTC+8）计算，与系统时区无关。**零配置就开**：loong 加载时会把 LazyVim 默认的
 时钟（图标 + `HH:MM`）换成时辰，没有时间段的 lualine 则补一个。你自己配过
 `sections.lualine_z` 就尊重你的配置（想去掉时辰设成别的或 `{}`）。
+
+| 时辰 | 现代时间（UTC+8） | 点缀色 | |
+|---|---|---|---|
+| 子 zǐ | 23:00–00:59 | 深蓝 `#177CB0` | ![](https://placehold.co/20x20/177CB0/177CB0.png) |
+| 丑 chǒu | 01:00–02:59 | 紫 `#B06A80` | ![](https://placehold.co/20x20/B06A80/B06A80.png) |
+| 寅 yín | 03:00–04:59 | 碧青 `#12A182` | ![](https://placehold.co/20x20/12A182/12A182.png) |
+| 卯 mǎo | 05:00–06:59 | 朱橙 `#FF4C00` | ![](https://placehold.co/20x20/FF4C00/FF4C00.png) |
+| 辰 chén | 07:00–08:59 | 柳绿 `#BCE672` | ![](https://placehold.co/20x20/BCE672/BCE672.png) |
+| 巳 sì | 09:00–10:59 | 湖蓝 `#1685A9` | ![](https://placehold.co/20x20/1685A9/1685A9.png) |
+| 午 wǔ | 11:00–12:59 | 银朱 `#F43E06`（默认） | ![](https://placehold.co/20x20/F43E06/F43E06.png) |
+| 未 wèi | 13:00–14:59 | 明黄 `#F0C239` | ![](https://placehold.co/20x20/F0C239/F0C239.png) |
+| 申 shēn | 15:00–16:59 | 竹青 `#789262` | ![](https://placehold.co/20x20/789262/789262.png) |
+| 酉 yǒu | 17:00–18:59 | 群青 `#4C8DAE` | ![](https://placehold.co/20x20/4C8DAE/4C8DAE.png) |
+| 戌 xū | 19:00–20:59 | 胭脂 `#B36D61` | ![](https://placehold.co/20x20/B36D61/B36D61.png) |
+| 亥 hài | 21:00–22:59 | 月色 `#EACD76` | ![](https://placehold.co/20x20/EACD76/EACD76.png) |
 
 想精确到「初/正」（各一小时）：
 
@@ -84,21 +103,69 @@ end
 
 ### 时辰点缀
 
-点睛色（光标 + 聚焦 pane 的框）跟着当前时辰换。**零配置默认开**
-（`accent = "shichen"`），十二时辰各一色：
-
-| 时辰 | 点缀色 | 时辰 | 点缀色 |
-| :--- | :----- | :--- | :----- |
-| 子   | 深蓝   | 午   | 银朱   |
-| 丑   | 紫     | 未   | 明黄   |
-| 寅   | 碧青   | 申   | 竹青   |
-| 卯   | 朱橙   | 酉   | 群青   |
-| 辰   | 柳绿   | 戌   | 胭脂   |
-| 巳   | 湖蓝   | 亥   | 月色   |
+点睛色（光标 + 聚焦 pane 的框）就是上表的「点缀色」那一列，跟着当前时辰换。
+**零配置默认开**（`accent = "shichen"`）。
 
 只换点睛色，结构边框、diagnostics、语法色都不动。颜色在加载时按中国时区（UTC+8）
 取当前时辰，切回 Neovim 或空闲时自动检查，跨档才换（无定时器）；`:Loong reload`
 也会重取。想固定银朱：`accent = "cinnabar"` 或 `:Loong accent cinnabar`。
+
+### 边界线
+
+split 之间的分隔是盒线画出来的：默认一格双线回纹，另外还有三种观感。
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/52a580a3-5726-4316-81f3-7d53add15a25" alt="loong 边框样式：冰裂纹、双线回纹、粗直线" width="700" />
+</div>
+
+| 值 | 效果 |
+|---|---|
+| `"meander"`（默认） | `║ ═ ╠ ╣ ╩ ╦ ╬` 双线回纹盒线，split 拐角相连 |
+| `"lattice"` | `┃ ━ ┫ ┣ ┻ ┳ ╋` 单线盒线，split 拐角相连 |
+| `"ice"` | `┊ ┄` 断续线，像冰面裂纹；Box Drawing 没有虚线拐角，交汇处只能退成 `┼` |
+| `"gap"` | `█ ▄` 实心条：竖边整块、横边半块（字符格是 1:2，不这样横条会粗一倍），像一条暗红留白 |
+| `"none"` | 不覆盖 `fillchars`（切回时还原主题改过的分隔字符），分隔线仍使用主题色 |
+
+Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；屏幕最外沿也没有外框。
+
+### 边框
+
+`pane_frame = true`（默认）沿**聚焦 pane** 画完整一圈框，当「我在哪」的提示。
+`frame_corner` 选四角：
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/1a90e144-bd4c-4f5a-9261-628f8800407b" alt="loong 三种 pane 角：圆角、直角、回纹" width="700" />
+</div>
+
+`"meander"`（默认，`╔╗╚╝` 回纹角）、`"square"`（`┌┐└┘` 方角）、`"round"`（`╭╮╰╯` 圆角）。
+`pane_frame_mode` 选亮多久：`"flash"`（默认）在焦点换过去时亮约两秒然后自动收掉；
+`"always"` 一直开着；`"off"` 等同 `pane_frame = false`。默认的 flash 不占行、不动布局，
+收掉后什么都不挡。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，保证框完整可见；
+改成 `"shared"` 则只画真实窗间分隔线（更克制但框可能不完整）。always 模式下顶边用
+`winbar` 占一行，内容往下滚一行、不被压住；底边没有空行可用（Neovim 没有 winfooter，
+窗口高度又必须铺满屏幕），收进 pane 自己的最后一行。浮窗不算 pane，单窗口或只有浮窗
+时不画。
+
+只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。
+`:Loong pane_frame` 可运行时开关。
+
+## 色板
+
+| 角色 | 中文名 | HEX | |
+|---|---|---|---|
+| 主背景 | 墨 | `#0B0B0D` | ![](https://placehold.co/20x20/0B0B0D/0B0B0D.png) |
+| 结构边框 | 暗胭脂 | `#5E272C` | ![](https://placehold.co/20x20/5E272C/5E272C.png) |
+| 点睛（光标/活动框） | 银朱（默认） | `#F43E06` | ![](https://placehold.co/20x20/F43E06/F43E06.png) |
+| 错误 | 夕阳红 | `#F0432A` | ![](https://placehold.co/20x20/F0432A/F0432A.png) |
+| 关键字 | 绛紫 | `#B06A80` | ![](https://placehold.co/20x20/B06A80/B06A80.png) |
+| 数字/警告 | 琥珀黄 | `#FEBA07` | ![](https://placehold.co/20x20/FEBA07/FEBA07.png) |
+| 函数/标题 | 缃色 | `#F0C239` | ![](https://placehold.co/20x20/F0C239/F0C239.png) |
+| 类型 | 群青 | `#4C8DAE` | ![](https://placehold.co/20x20/4C8DAE/4C8DAE.png) |
+| 字符串 | 竹青 | `#789262` | ![](https://placehold.co/20x20/789262/789262.png) |
+| 注释 | 苍 | `#75878A` | ![](https://placehold.co/20x20/75878A/75878A.png) |
+| 正文 | 缟 | `#EDE6DA` | ![](https://placehold.co/20x20/EDE6DA/EDE6DA.png) |
+
+点睛色会随当前时辰变化，见[时辰](#时辰)。
 
 ## 要求
 
@@ -159,42 +226,6 @@ require("loong").setup({
 ```
 
 完整文档见 `:help loong`。
-
-### pane 边框：分隔线 vs 矩形框
-
-两种观感，可同时开：
-
-- **`border = "meander"`**（默认，原生）：split 之间画双线回纹盒线（`║ ═ ╬`），是两窗之间
-  的**分隔线**；`"lattice"` 为单线盒线（`┃ ━ ╋`），`"ice"` 换成断续线（`┊ ┄`）作冰裂纹。
-  Neovim 的 split 固定只有 1 格，做不出完整矩形。
-- **`pane_frame = true`**（默认）：借鉴 colorful-winsep.nvim，用 `nvim_open_win`
-  沿**聚焦 pane** 画一圈框（银朱）。`frame_corner` 选形状：`"meander"`（默认，
-  `╔╗╚╝` 回纹角）、`"square"`（`┌┐└┘` 方角）、`"round"`（`╭╮╰╯` 圆角）。
-  `pane_frame_mode` 选亮多久：`"flash"`（默认）在焦点换过去时亮约两秒然后自动收掉；
-  `"always"` 一直开着；`"off"` 等同 `pane_frame = false`。框只是「我在哪」的提示，
-  默认的 flash 不占行、不动布局，收掉后什么都不挡。默认
-  `pane_frame_edges = "screen"` 贴屏幕边也画，保证框完整可见（贴边那一侧会落在
-  最外一圈 gutter/内容上）；改成 `"shared"` 则只画真实窗间分隔线、贴屏幕边不画
-  （更克制但框可能不完整）。always 模式下顶边用 `winbar` 占一行，内容往下滚一行、
-  不被压住；底边没有空行可用（Neovim 没有 winfooter，窗口高度又必须铺满屏幕），
-  收进 pane 自己的最后一行，代价是压住那行内容。浮窗不算 pane，单窗口或只有浮窗
-  时不画。
-
-只想用矩形框、不要盒线的话：`border = "none"` + `pane_frame = true`。
-`:Loong pane_frame` 可运行时开关。
-
-### 边框样式
-
-| 值 | 效果 |
-|---|---|
-| `"meander"`（默认） | `║ ═ ╠ ╣ ╩ ╦ ╬` 双线回纹盒线，split 拐角相连 |
-| `"lattice"` | `┃ ━ ┫ ┣ ┻ ┳ ╋` 单线盒线，split 拐角相连 |
-| `"ice"` | `┊ ┄` 断续线，像冰面裂纹；Box Drawing 没有虚线拐角，交汇处只能退成 `┼` |
-| `"gap"` | `█ ▄` 实心条：竖边整块、横边半块（字符格是 1:2，不这样横条会粗一倍），像一条暗红留白 |
-| `"none"` | 不覆盖 `fillchars`（切回时还原主题改过的分隔字符），分隔线仍使用主题色 |
-
-> Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；屏幕最外沿也没有外框。
-> v1 先做「1 格红色盒线 + 内侧 gutter」，详情见 `:help loong`。
 
 ## 变体
 

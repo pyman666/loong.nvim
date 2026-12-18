@@ -3,9 +3,7 @@
 **English** | [简体中文](README.zh-CN.md)
 
 <div align="center">
-  <img src="https://pbs.twimg.com/media/HZewQZGbwAAH-x_?format=png&name=large" alt="loong screenshot 1" width="800" />
-  <br /><br />
-  <img src="https://pbs.twimg.com/media/HZewRWTbAAAf9Oh?format=jpg&name=large" alt="loong screenshot 2" width="800" />
+  <img src="https://github.com/user-attachments/assets/9aab0196-776d-4005-ae45-28e74f3d70ae" alt="loong: the coiled dragon" width="800" />
 </div>
 
 <div align="center">
@@ -19,33 +17,16 @@
 
 A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the accent (cinnabar 银朱 by default) lights only the cursor and the focused pane frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with the accent lighting up only where you focus.
 
-## Palette
-
-| Role | Name | HEX |
-|---|---|---|
-| Background | 墨 (ink) | `#0B0B0D` |
-| Structural border | 暗胭脂 (muted rouge) | `#5E272C` |
-| Accent (cursor / active frame) | 银朱 (vermilion, default) | `#F43E06` |
-| Error | 夕阳红 (sunset red) | `#F0432A` |
-| Keyword | 绛紫 (dark purple) | `#B06A80` |
-| Number / warning | 琥珀黄 (amber) | `#FEBA07` |
-| Function / title | 缃色 (light gold) | `#F0C239` |
-| Type | 群青 (ultramarine) | `#4C8DAE` |
-| String | 竹青 (bamboo green) | `#789262` |
-| Comment | 苍 (pale grey) | `#75878A` |
-| Body text | 缟 (warm white) | `#EDE6DA` |
-
-The accent follows the current Chinese hour (时辰) — see [Accent by 时辰](#accent-by-时辰).
-
 ## Chinese-style elements
 
-Beyond the palette, loong ships several Chinese details by default: the coiled-dragon
-logo on the dashboard, the Chinese hour (时辰) in the statusline, and an accent that
-follows the Chinese hour.
+Beyond the palette, loong ships several Chinese details by default, all zero-config:
+the coiled-dragon (玄龙) logo on the dashboard, the seal-style mode segment, the Chinese
+hour (时辰) in the statusline, the box-drawn separators between splits, and the frame
+around the focused pane.
 
 ### Coiled-dragon logo
 
-loong ships its coiled-dragon (盘龙) ASCII as the **default** logo. When loong
+loong ships its coiled-dragon (玄龙) ASCII as the **default** logo. When loong
 loads it auto-sets it as the snacks.dashboard `header` (only if snacks is present
 and you haven't set a header yourself) — so with zero config the dragon shows:
 
@@ -61,9 +42,34 @@ require("loong.logo").snacks()   -- snacks.dashboard header
 ```
 
 The header colour is the theme's `SnacksDashboardHeader` (cinnabar red, the loong
-signature red).
+signature red). The dragon itself is the image at the top of this page.
+
+### Mode seal
+
+The statusline's mode segment is a seal: one character on a coloured square, and the
+square takes the mode's colour. On by default, zero config.
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/6dd6af29-7904-4910-91db-e2237efa17f0" alt="loong mode seal: 挿 常 令 視 擇" width="700" />
+</div>
+
+| Seal | Vim mode | Character | Why this character |
+|---|---|---|---|
+| 常 | Normal | 常 (cháng) | ordinary — you are just moving around |
+| 挿 | Insert | 挿 (chā) | to insert (variant of 插) |
+| 視 | Visual | 視 (shì) | to look at — you are selecting |
+| 令 | Command-line | 令 (lìng) | an order |
+| 替 | Replace | 替 (tì) | to replace |
+| 擇 | Terminal | 擇 (zé) | to choose — the terminal job owns the buffer |
+
+To keep the classic `NORMAL`/`INSERT` text instead of the seal, set
+`sections.lualine_a = { "mode" }` yourself (loong then leaves it alone).
 
 ### Chinese hour
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/a7e4b3a4-76b7-471f-b697-2b9479f3ea56" alt="loong 时辰: the twelve two-hour blocks" width="700" />
+</div>
 
 The far right of the statusline shows the current 时辰 — a two-hour traditional
 Chinese time block such as `申時`, always in China time (UTC+8) regardless of your
@@ -71,6 +77,21 @@ system timezone. **On by default, zero config**: when loong loads it swaps
 LazyVim's default clock (icon + `HH:MM`) for the 时辰, or adds one when lualine has no time
 segment. If you set `sections.lualine_z` yourself, yours is respected (set it to
 something else or `{}` to drop the clock).
+
+| 时辰 | Modern hours (UTC+8) | Accent | |
+|---|---|---|---|
+| 子 (zǐ) | 23:00–00:59 | deep blue `#177CB0` | ![](https://placehold.co/20x20/177CB0/177CB0.png) |
+| 丑 (chǒu) | 01:00–02:59 | purple `#B06A80` | ![](https://placehold.co/20x20/B06A80/B06A80.png) |
+| 寅 (yín) | 03:00–04:59 | teal `#12A182` | ![](https://placehold.co/20x20/12A182/12A182.png) |
+| 卯 (mǎo) | 05:00–06:59 | vermilion orange `#FF4C00` | ![](https://placehold.co/20x20/FF4C00/FF4C00.png) |
+| 辰 (chén) | 07:00–08:59 | willow green `#BCE672` | ![](https://placehold.co/20x20/BCE672/BCE672.png) |
+| 巳 (sì) | 09:00–10:59 | lake blue `#1685A9` | ![](https://placehold.co/20x20/1685A9/1685A9.png) |
+| 午 (wǔ) | 11:00–12:59 | cinnabar `#F43E06` (default) | ![](https://placehold.co/20x20/F43E06/F43E06.png) |
+| 未 (wèi) | 13:00–14:59 | bright gold `#F0C239` | ![](https://placehold.co/20x20/F0C239/F0C239.png) |
+| 申 (shēn) | 15:00–16:59 | bamboo green `#789262` | ![](https://placehold.co/20x20/789262/789262.png) |
+| 酉 (yǒu) | 17:00–18:59 | azure `#4C8DAE` | ![](https://placehold.co/20x20/4C8DAE/4C8DAE.png) |
+| 戌 (xū) | 19:00–20:59 | rose `#B36D61` | ![](https://placehold.co/20x20/B36D61/B36D61.png) |
+| 亥 (hài) | 21:00–22:59 | moonlight `#EACD76` | ![](https://placehold.co/20x20/EACD76/EACD76.png) |
 
 For the finer `申初` / `申正` form (one hour each):
 
@@ -87,23 +108,77 @@ extra timer is needed.
 
 ### Accent by 时辰
 
-The accent — the cursor and the focused pane's frame — follows the current Chinese
-hour (时辰, UTC+8). **On by default, zero config** (`accent = "shichen"`). Each of the
-twelve 时辰 has its own colour:
-
-| 时辰 | Accent | 时辰 | Accent |
-| :--- | :----- | :--- | :----- |
-| 子   | Deep blue        | 午 | Cinnabar |
-| 丑   | Purple           | 未 | Bright gold |
-| 寅   | Teal             | 申 | Bamboo green |
-| 卯   | Vermilion orange | 酉 | Azure |
-| 辰   | Willow green     | 戌 | Rose |
-| 巳   | Lake blue        | 亥 | Moonlight |
+The accent — the cursor and the focused pane's frame — is the Accent column above: it
+follows the current Chinese hour (UTC+8). **On by default, zero config**
+(`accent = "shichen"`).
 
 Only the accent moves: structural borders, diagnostics and syntax colours stay put.
 The colour is checked when loong loads, and again when you return to Neovim or go
 idle, so it follows the current 时辰 without a timer. `:Loong reload` also refreshes
 it. Pin the classic cinnabar with `accent = "cinnabar"` or `:Loong accent cinnabar`.
+
+### Borders (边界线)
+
+The separators between splits are box-drawn: one cell of double-line meander by default,
+with three other looks.
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/52a580a3-5726-4316-81f3-7d53add15a25" alt="loong border styles: ice, double line, bold solid" width="700" />
+</div>
+
+| Value | Effect |
+|---|---|
+| `"meander"` (default) | Double-line box drawing `║ ═ ╠ ╣ ╩ ╦ ╬`; split corners join up |
+| `"lattice"` | Single-line box drawing `┃ ━ ┫ ┣ ┻ ┳ ╋`; split corners join up |
+| `"ice"` | Dashed box drawing `┊ ┄` — reads as cracks in ice rather than a wooden lattice. Box Drawing has no dashed junctions, so crossings fall back to `┼` |
+| `"gap"` | Solid bar `█ ▄`: full block for vertical, half block for horizontal, so both read equally thick — a dark-red gutter |
+| `"none"` | Leaves `fillchars` untouched (restores the separator glyphs the theme changed when switching back); separators still use theme colors |
+
+A Neovim split is fixed at one cell, so a true multi-cell gap is not natively possible,
+and there is no outer frame at the screen edge.
+
+### Pane frame (边框)
+
+`pane_frame = true` (default) draws a complete frame around the **focused pane** — the
+"where am I" marker. `frame_corner` picks the corners:
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/1a90e144-bd4c-4f5a-9261-628f8800407b" alt="loong pane corners: rounded, square, double-line" width="700" />
+</div>
+
+`"meander"` (default, `╔╗╚╝`), `"square"` (`┌┐└┘`) or `"round"` (`╭╮╰╯`).
+`pane_frame_mode` picks how long it stays: `"flash"` (default) lights it up for about two
+seconds when focus moves and then removes it; `"always"` keeps it on; `"off"` is the same
+as `pane_frame = false`. The default flash never touches the layout and nothing stays
+hidden. With the default `pane_frame_edges = "screen"` the frame is drawn at screen edges
+too, so it is always complete; `"shared"` draws only real window seams (more restrained,
+but the frame may be incomplete). In `"always"` mode the top edge reserves a `winbar` row,
+so the content scrolls down one line instead of being covered; the bottom edge has no free
+row (Neovim has no winfooter and window heights must fill the screen), so it moves inside
+the pane's own last row. Floating windows do not count as panes: no frame with a single
+window or only floats.
+
+Want the frame without box lines? `border = "none"` + `pane_frame = true`.
+Toggle at runtime with `:Loong pane_frame`, switch how long it stays with
+`:Loong pane_frame_mode flash|always|off`.
+
+## Palette
+
+| Role | Name | HEX | |
+|---|---|---|---|
+| Background | 墨 (ink) | `#0B0B0D` | ![](https://placehold.co/20x20/0B0B0D/0B0B0D.png) |
+| Structural border | 暗胭脂 (muted rouge) | `#5E272C` | ![](https://placehold.co/20x20/5E272C/5E272C.png) |
+| Accent (cursor / active frame) | 银朱 (vermilion, default) | `#F43E06` | ![](https://placehold.co/20x20/F43E06/F43E06.png) |
+| Error | 夕阳红 (sunset red) | `#F0432A` | ![](https://placehold.co/20x20/F0432A/F0432A.png) |
+| Keyword | 绛紫 (dark purple) | `#B06A80` | ![](https://placehold.co/20x20/B06A80/B06A80.png) |
+| Number / warning | 琥珀黄 (amber) | `#FEBA07` | ![](https://placehold.co/20x20/FEBA07/FEBA07.png) |
+| Function / title | 缃色 (light gold) | `#F0C239` | ![](https://placehold.co/20x20/F0C239/F0C239.png) |
+| Type | 群青 (ultramarine) | `#4C8DAE` | ![](https://placehold.co/20x20/4C8DAE/4C8DAE.png) |
+| String | 竹青 (bamboo green) | `#789262` | ![](https://placehold.co/20x20/789262/789262.png) |
+| Comment | 苍 (pale grey) | `#75878A` | ![](https://placehold.co/20x20/75878A/75878A.png) |
+| Body text | 缟 (warm white) | `#EDE6DA` | ![](https://placehold.co/20x20/EDE6DA/EDE6DA.png) |
+
+The accent follows the current Chinese hour — see [Chinese hour](#chinese-hour).
 
 ## Requirements
 
@@ -166,48 +241,6 @@ require("loong").setup({
 ```
 
 See `:help loong` for the full documentation.
-
-### Pane borders: separators vs. frames
-
-Two looks, usable together:
-
-- **`border = "meander"`** (default, native): double-line box drawing (`║ ═ ╬`) between
-  splits — a **separator** between two windows. `"lattice"` uses single-line box drawing
-  (`┃ ━ ╋`); `"ice"` switches to dashed lines (`┊ ┄`) for a cracked-ice look. A Neovim
-  split is always exactly one cell, so it cannot form a complete rectangle.
-- **`pane_frame = true`** (default): borrows from colorful-winsep.nvim, using
-  `nvim_open_win` to draw a frame around the **focused pane** (vermilion).
-  `frame_corner` picks the shape: `"meander"` (default, `╔╗╚╝`), `"square"` (`┌┐└┘`)
-  or `"round"` (`╭╮╰╯`). `pane_frame_mode` picks how long it stays: `"flash"` (default)
-  lights it up for about two seconds when focus moves and then removes it; `"always"`
-  keeps it on; `"off"` is the same as `pane_frame = false`. The frame is only a
-  "where am I" marker, so the default flash never touches the layout and nothing stays
-  hidden. With the default `pane_frame_edges = "screen"`, the frame is drawn at screen
-  edges too, so it is always complete (that side lands on the outermost gutter/content);
-  `"shared"` draws only real window seams and skips screen edges (more restrained, but the
-  frame may be incomplete). In `"always"` mode the top edge reserves a `winbar` row, so
-  the content scrolls down one line instead of being covered; the bottom edge has no free
-  row (Neovim has no winfooter and window heights must fill the screen), so it moves
-  inside the pane's own last row, covering that row's content. Floating windows do not
-  count as panes: no frame with a single window or only floats.
-
-If you want the frame without box lines: `border = "none"` + `pane_frame = true`.
-Toggle at runtime with `:Loong pane_frame`, switch how long it stays with
-`:Loong pane_frame_mode flash|always|off`.
-
-### Border styles
-
-| Value | Effect |
-|---|---|
-| `"meander"` (default) | Double-line box drawing `║ ═ ╠ ╣ ╩ ╦ ╬`; split corners join up |
-| `"lattice"` | Single-line box drawing `┃ ━ ┫ ┣ ┻ ┳ ╋`; split corners join up |
-| `"ice"` | Dashed box drawing `┊ ┄` — reads as cracks in ice rather than a wooden lattice. Box Drawing has no dashed junctions, so crossings fall back to `┼` |
-| `"gap"` | Solid bar `█ ▄`: full block for vertical, half block for horizontal, so both read equally thick — a dark-red gutter |
-| `"none"` | Leaves `fillchars` untouched (restores the separator glyphs the theme changed when switching back); separators still use theme colors |
-
-> A Neovim split is fixed at one cell, so a true multi-cell gap is not natively possible;
-> there is no outer frame at the screen edge either.
-> v1 starts with "one-cell red box lines + inner gutter"; see `:help loong` for details.
 
 ## Variants
 

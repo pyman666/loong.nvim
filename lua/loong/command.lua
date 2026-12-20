@@ -44,6 +44,33 @@ local function toggle(name, label)
   vim.notify(("loong: %s = %s"):format(label, tostring(not cur)), vim.log.levels.INFO)
 end
 
+--- 翻语法样式开关。styles{} 的显式字段优先于旧键（italic_comments / bold_keywords），
+--- 所以写到「真正生效」的那一层：用户配过 styles.<group>.<field> 就改它，否则改旧键。
+--- 只翻旧键的话，配了 styles 的机器上 `:Loong italic_comments` 会毫无反应。
+---@param group string
+---@param field string "italic" | "bold"
+---@param legacy string 旧配置键
+local function toggle_style(group, field, legacy)
+  local cur = require("loong").opts()
+  local styles = cur.styles or {}
+  local s = styles[group]
+  if type(s) == "table" and s[field] ~= nil then
+    local next_styles = vim.deepcopy(styles)
+    next_styles[group][field] = not s[field]
+    cfg.set("styles", next_styles)
+    reload()
+    vim.notify(
+      ("loong: styles.%s.%s = %s"):format(group, field, tostring(not s[field])),
+      vim.log.levels.INFO
+    )
+    return
+  end
+  local value = not (cur[legacy] == true)
+  cfg.set(legacy, value)
+  reload()
+  vim.notify(("loong: %s = %s"):format(legacy, tostring(value)), vim.log.levels.INFO)
+end
+
 --- 处理 `key=value` 形式的子命令
 local handlers = {
   border = function(arg)
@@ -129,11 +156,18 @@ local handlers = {
   end,
 
   italic_comments = function()
-    toggle("italic_comments", "italic_comments")
+    toggle_style("comments", "italic", "italic_comments")
   end,
 
   bold_keywords = function()
-    toggle("bold_keywords", "bold_keywords")
+    toggle_style("keywords", "bold", "bold_keywords")
+  end,
+
+  seal = function()
+    local on = not (cfg.get().seal == true)
+    cfg.set("seal", on)
+    reload()
+    vim.notify(("loong: seal = %s"):format(tostring(on)), vim.log.levels.INFO)
   end,
 
   terminal_colors = function()
@@ -163,7 +197,7 @@ local handlers = {
     for _, k in ipairs({
       "variant", "accent", "border", "winborder", "transparent", "dim_inactive",
       "active_border", "pane_frame", "pane_frame_mode", "pane_frame_edges", "frame_corner",
-      "italic_comments", "bold_keywords", "terminal_colors",
+      "italic_comments", "bold_keywords", "seal", "terminal_colors",
     }) do
       lines[#lines + 1] = ("%s = %s"):format(k, tostring(c[k]))
     end

@@ -10,6 +10,10 @@ M.defaults = {
   -- 语法样式表：{ comments, keywords, functions, variables } 各自 { italic, bold }
   -- 显式字段优先于上面的 italic_comments / bold_keywords。
   styles = {},
+  -- 印章式 mode 段（默认开）：lualine_a 还是 "mode" 时换成印章。
+  -- 想保留经典 NORMAL/INSERT 就设 seal = false（LazyVim 默认也是 "mode"，
+  -- 光看 lualine_a 分不出「默认」和「用户想关」，所以单列一个开关）。
+  seal = true,
   terminal_colors = true,
   dim_inactive = true, -- 非活动窗口背景压暗
   active_border = false, -- 活动 pane 分隔线改用点缀色（winhighlight 实现，默认关；开启后只有聚焦窗左上两侧的分隔线会变色）

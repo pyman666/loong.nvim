@@ -18,13 +18,14 @@ jobs:
         with:
           neovim: true
           version: ${{ matrix.neovim }}
-      - name: 加载 / 对比度 / 时辰 / 边框几何
+      - name: 加载 / 对比度 / 时辰 / 边框几何 / checkhealth
         run: |
           nvim --version | head -n 3
           nvim --headless --clean -l tests/load.lua
           nvim --headless --clean -l tests/contrast.lua
           nvim --headless --clean -l tests/clock.lua
           nvim --headless --clean -l tests/frame.lua
+          nvim --headless --clean -l tests/health.lua
       - name: extras 与色板一致
         run: |
           nvim --headless --clean --cmd "set rtp+=." \

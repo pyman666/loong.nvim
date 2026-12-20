@@ -60,8 +60,9 @@ header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛�
 | 替 | Replace | tì | 替换 |
 | 擇 | Terminal | zé | 择取——终端任务接管了这个 Buffer |
 
-想保留 `NORMAL` / `INSERT` 纯文字，自己传 `sections.lualine_a = { "mode" }`
-（loong 就不会动它）。
+想保留 `NORMAL` / `INSERT` 纯文字，设 `seal = false`（LazyVim 默认的
+`sections.lualine_a` 也是 `{ "mode" }`，只看它分不出「默认」和「想关」）。
+运行时切换：`:Loong seal`。
 
 ### 中国时辰
 
@@ -211,6 +212,7 @@ require("loong").setup({
     functions = {},
     variables = {},
   },
+  seal = true,                -- 印章式 mode 段；false 回经典 NORMAL/INSERT
   terminal_colors = true,     -- 写入 terminal_color_0..15
   dim_inactive = true,        -- 非活动窗口背景压暗
   active_border = false,      -- 可选：活动 pane 分隔线改点缀色（默认关，分隔线一律用主题色）
@@ -317,6 +319,7 @@ nvim --headless --clean --cmd "set rtp+=." \
 :Loong pane_frame_edges screen|shared    框是否贴屏幕边缘
 :Loong italic_comments                  翻转斜体注释
 :Loong bold_keywords                    翻转关键字加粗
+:Loong seal                             翻转印章式 mode 段
 :Loong terminal_colors                  翻转 terminal 16 色
 :Loong reload                           重新加载主题
 :Loong info                             查看当前配置
@@ -327,8 +330,8 @@ nvim --headless --clean --cmd "set rtp+=." \
 ## lualine
 
 主题文件已内置。loong 加载时会把默认的 `mode` 段自动换成印章式（朱底单字
-`常/挿/視/擇/令/替`）——所以**零配置**印章就是开的，前提是你没显式配过
-`lualine_a`：
+`常/挿/視/擇/令/替`）——所以**零配置**印章就是开的：`lualine_a` 还是默认的
+`{ "mode" }` 就换，自己配过的段不动（想关掉设 `seal = false`）：
 
 ```lua
 -- 什么都不用写；`:colorscheme loong` 已自动开印章
@@ -336,8 +339,9 @@ nvim --headless --clean --cmd "set rtp+=." \
 
 `loong-paper` 有独立的 `loong-paper` 主题文件，`loong` 会自动跟随当前变体。
 
-想要回经典的 `NORMAL`/`INSERT` 文字，自己传 `sections.lualine_a = { "mode" }`
-（loong 就不会动它）。
+想要回经典的 `NORMAL`/`INSERT` 文字，设 `seal = false`；LazyVim 默认的
+`sections.lualine_a` 也是 `{ "mode" }`，光看它分不出「默认」和「想关」。
+运行时切换：`:Loong seal`。
 
 如果你是自己配 lualine（不走内置主题），也可以用包装拿到默认印章：
 

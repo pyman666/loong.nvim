@@ -67,6 +67,19 @@ function M.check()
     check_contrast(h, tag .. "错误 (DiagnosticError)", p.red, p.bg, 4.5)
   end
 
+  -- 正在显示的那张色板再单独测一遍：上面三个是 variants.resolve() 的原始色板，
+  -- 测不到 on_colors 改过的值（用户把注释调浅、正文调暗都只有这张表能反映）。
+  local active_palette = require("loong").active_palette()
+  if active_palette then
+    local tag = "[active] "
+    check_contrast(h, tag .. "正文 (Normal)", active_palette.fg, active_palette.bg, 12)
+    check_contrast(h, tag .. "注释 (Comment)", active_palette.muted, active_palette.bg, 4.5)
+    check_contrast(h, tag .. "关键字 (Keyword)", active_palette.purple, active_palette.bg, 4.5)
+    check_contrast(h, tag .. "字符串 (String)", active_palette.green, active_palette.bg, 4.5)
+    check_contrast(h, tag .. "类型 (Type)", active_palette.blue, active_palette.bg, 4.5)
+    check_contrast(h, tag .. "错误 (DiagnosticError)", active_palette.red, active_palette.bg, 4.5)
+  end
+
   if cfg.terminal_colors then
     if vim.g.terminal_color_0 and vim.g.terminal_color_15 then
       h.ok("terminal ANSI 16 色已写入")

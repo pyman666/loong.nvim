@@ -137,6 +137,24 @@ local function sync_background(want)
   end)
 end
 
+--- 切到别的配色时收掉 loong 留在界面上的东西：pane 边框、占位 winbar、
+--- fillchars 盒线、活动边框 winhighlight。`hi clear` 只清高亮组，不改这些选项，
+--- 所以 `:colorscheme <other>` 之后它们会留在界面上。
+local function watch_colorscheme()
+  local group = vim.api.nvim_create_augroup("LoongColorscheme", { clear = true })
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = group,
+    callback = function()
+      local name = tostring(vim.g.colors_name or "")
+      if name == "loong" or name:match("^loong%-") then
+        return
+      end
+      pcall(require("loong.winsep").teardown)
+      pcall(require("loong.borders").restore)
+    end,
+  })
+end
+
 --- 应用主题。`colors/loong.lua` 会调用它；也可以手动 `require("loong").load()`。
 --- opts.variant 若提供，仅本次渲染生效，不写入持久 config（供
 --- `colors/loong-blade.lua` 预览 blade，避免「看过 blade 后被粘住」）。
@@ -219,6 +237,7 @@ function M.load(opts)
   end
 
   require("loong.command").setup()
+  watch_colorscheme()
 
   -- 时辰跨档：切回 Neovim、空闲、回到终端/插入时都检查一次，只在换档时局部改点缀色。
   -- CursorHold 在 insert / Terminal Mode 不触发，而 agent 用户常年待在 terminal 里，

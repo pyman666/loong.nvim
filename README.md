@@ -62,8 +62,9 @@ square takes the mode's colour. On by default, zero config.
 | 替 | Replace | 替 (tì) | to replace |
 | 擇 | Terminal | 擇 (zé) | to choose — the terminal job owns the buffer |
 
-To keep the classic `NORMAL`/`INSERT` text instead of the seal, set
-`sections.lualine_a = { "mode" }` yourself (loong then leaves it alone).
+To keep the classic `NORMAL`/`INSERT` text instead of the seal, set `seal = false`
+(LazyVim's default `sections.lualine_a` is also `{ "mode" }`, so that alone cannot tell
+"default" from "opt out"). `:Loong seal` toggles it at runtime.
 
 ### Chinese hour
 
@@ -226,6 +227,7 @@ require("loong").setup({
     functions = {},
     variables = {},
   },
+  seal = true,                -- seal-style mode segment; false = classic NORMAL/INSERT
   terminal_colors = true,     -- populate terminal_color_0..15
   dim_inactive = true,        -- dim inactive window backgrounds
   active_border = false,      -- opt-in: tint the focused pane's separators with the accent
@@ -336,6 +338,7 @@ Runtime tweaks, no restart needed:
 :Loong pane_frame_edges screen|shared   draw the frame at screen edges?
 :Loong italic_comments                  toggle italic comments
 :Loong bold_keywords                    toggle bold keywords
+:Loong seal                             toggle the seal-style mode segment
 :Loong terminal_colors                  toggle terminal 16 colors
 :Loong reload                           reload the colorscheme
 :Loong info                             show current configuration
@@ -348,8 +351,8 @@ into `setup()` to persist.
 
 The theme file is bundled. When loong loads it auto-swaps the default `mode`
 segment for the seal-style block (a cinnabar square with a single character
-`常/挿/視/擇/令/替`) — so with **zero config** the seal is on, as long as you
-haven't set a custom `lualine_a`:
+`常/挿/視/擇/令/替`) — so with **zero config** the seal is on: a `lualine_a` that is
+still the default `{ "mode" }` gets replaced, a custom one is left alone:
 
 ```lua
 -- nothing to do; `:colorscheme loong` already enables the seal
@@ -358,8 +361,9 @@ haven't set a custom `lualine_a`:
 `loong-paper` gets its own `loong-paper` theme file and `loong` follows the active
 variant automatically.
 
-To keep the classic `NORMAL`/`INSERT` text instead of the seal, set
-`sections.lualine_a = { "mode" }` yourself (loong then leaves it alone).
+To keep the classic `NORMAL`/`INSERT` text instead of the seal, set `seal = false`
+(LazyVim's default `sections.lualine_a` is also `{ "mode" }`, so that alone cannot tell
+"default" from "opt out"). `:Loong seal` toggles it at runtime.
 
 If you configure lualine yourself (not via the bundled theme), you can still use
 the wrapper to get the seal by default:

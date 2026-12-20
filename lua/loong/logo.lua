@@ -51,14 +51,20 @@ end
 --- 仅当「没有 header」或「还是 LazyVim 的默认方块字 LAZYVIM logo」时替换；
 --- 用户自己配过的 header（非方块字）不动。
 --- 在 `require("loong").load()` 里自动调用。
+---@return boolean true = snacks 已加载且看过 dashboard（之后不必再试）
 local function apply()
   local ok, snacks = pcall(require, "snacks")
   if not ok or not snacks.config then
     return false
   end
+  -- 注意用 `== nil` 区分 false：`dashboard = false` 是用户明确关掉启动页，
+  -- 不能当成「没配」重建，也不能继续往下 index（false.preset 会直接报错）。
   local dashboard = snacks.config.dashboard
-  if not dashboard then
+  if dashboard == nil then
     snacks.config.dashboard = { preset = { header = M.snacks() } }
+    return true
+  end
+  if dashboard == false then
     return true
   end
   -- 只补 header，不重建整个 dashboard 表（否则会丢掉用户的其它 dashboard 字段）。
@@ -68,9 +74,9 @@ local function apply()
   local is_lazyvim_default = type(h) == "string" and h:find("█") ~= nil
   if h == nil or is_lazyvim_default then
     dashboard.preset.header = M.snacks()
-    return true
   end
-  return false
+  -- 用户自己配过 header：什么都别改，但也算「看过了」，别再挂等 snacks 的 autocmd。
+  return true
 end
 
 -- 等 snacks 的补挂 autocmd：单独一个 augroup，apply 成功就整个注销。

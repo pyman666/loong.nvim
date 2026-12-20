@@ -226,4 +226,36 @@ t.eq(#floats(), before_count, "关掉浮窗后边框恢复正常")
 t.eq(vim.api.nvim_get_option_value("winbar", { win = cur }), "%#Normal# ", "关掉浮窗后 winbar 仍占着")
 winsep.clear()
 
+-- ls=3 只有屏幕最底下那一条 statusline：非底部 pane 的底边落在窗间分隔行上，
+-- 那一行是真行，不该像 ls=1/2 那样再退一行（退的是「本 pane 的 statusline 行」）。
+vim.o.laststatus = 3
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+vim.cmd("silent! only")
+vim.cmd("split")
+local top_win
+for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+  if vim.api.nvim_win_get_config(w).relative == "" then
+    if not top_win or vim.api.nvim_win_get_position(w)[1] < vim.api.nvim_win_get_position(top_win)[1] then
+      top_win = w
+    end
+  end
+end
+vim.api.nvim_set_current_win(top_win)
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+local lowest
+for _, f in ipairs(floats()) do
+  if f.h == 1 and (not lowest or f.row > lowest.row) then
+    lowest = f
+  end
+end
+local tpos = vim.api.nvim_win_get_position(top_win)
+local th = vim.api.nvim_win_get_height(top_win)
+t.eq(lowest and lowest.row, tpos[1] + th, "ls=3 非底部 pane 的底边应画在窗间分隔行上，不后退")
+winsep.clear()
+
 t.done("tests/frame.lua")

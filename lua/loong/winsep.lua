@@ -240,11 +240,18 @@ local function layout()
   end
   -- 最后一条「内容行」：命令行上面还有 statusline 时再退一行。
   -- ls=2 每个窗口都有自己的 statusline；ls=1 只在多窗口时有（实测上下、
-  -- 左右分屏都一样，最底下那个窗口也会让出那一行）；ls=3 只有全局那一条。
-  -- 无论哪种，可以写字的最底一行都是 lines - cmdheight - 1 再减 1。
+  -- 左右分屏都一样，最底下那个窗口也会让出那一行）；ls=3 只有全局那一条，
+  -- 所以只有贴屏幕底部的 pane 才退。
   -- 注意只数真实窗口：边框浮窗也会出现在 tabpage_list_wins 里，不能算进来。
   local multi = #wins > 1
-  local has_statusline = vim.o.laststatus >= 2 or (vim.o.laststatus == 1 and multi)
+  -- ls=3 只有屏幕最底下那一条 statusline：非底部 pane 的底边落在窗间分隔行上，
+  -- 那一行是真行，不该退。ls=2（每个窗口一条）和 ls=1（多窗口时每个窗口一条）
+  -- 则对每个 pane 都成立。
+  local screen_bottom = vim.o.lines - vim.o.cmdheight - 1
+  local bottom_pane = row + h >= screen_bottom
+  local has_statusline = vim.o.laststatus == 2
+    or (vim.o.laststatus == 1 and multi)
+    or (vim.o.laststatus == 3 and bottom_pane)
   local per_window_statusline = vim.o.laststatus == 2 or (vim.o.laststatus == 1 and multi)
   local max_row = vim.o.lines - vim.o.cmdheight - 1 - (has_statusline and 1 or 0)
   local reserve = state.mode == "always"
@@ -450,6 +457,15 @@ function M.clear_all()
     state.frames[tab] = nil
   end
   clear_winbar(nil)
+end
+
+--- 切到别的配色时收干净：边框浮窗、占位 winbar、autocmd 全部撤掉。
+--- 只 clear_all 不够：LoongPaneFrame 还在的话，下一次 WinEnter 又会按 loong 的
+--- 色板把框画回来。
+function M.teardown()
+  state.enabled = false
+  pcall(vim.api.nvim_del_augroup_by_name, "LoongPaneFrame")
+  M.clear_all()
 end
 
 --- 开关（`:Loong pane_frame` 用）。配置是 off 时重新打开回落到 flash。

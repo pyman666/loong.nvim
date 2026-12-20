@@ -3,6 +3,9 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 local t = dofile("tests/helpers.lua")
 
+-- loong 会改全局 'winborder'：切走配色时必须还原成加载前的值，这里先记下来。
+local winborder_before = vim.o.winborder
+
 local function fg(name)
   return vim.api.nvim_get_hl(0, { name = name }).fg
 end
@@ -98,5 +101,88 @@ vim.wait(300, function()
 end, 20)
 t.eq(vim.g.colors_name, "loong", ":colorscheme loong 在 light 下切回深色")
 t.eq(vim.o.background, "dark", ":colorscheme loong 把 background 同步成 dark")
+
+-- snacks dashboard: dashboard = false 是用户明确关掉启动页，不能当成「没配」重建
+local logo = require("loong.logo")
+package.loaded["snacks"] = { config = { dashboard = false } }
+logo.apply_default()
+t.eq(package.loaded["snacks"].config.dashboard, false, "dashboard = false 不应被重建")
+package.loaded["snacks"] = { config = { dashboard = { preset = { header = "my header" } } } }
+logo.apply_default()
+t.eq(package.loaded["snacks"].config.dashboard.preset.header, "my header", "用户自己的 header 不应被替换")
+t.ok(
+  not pcall(vim.api.nvim_get_autocmds, { group = "LoongLogoDefault" }),
+  "自定义 header 后不该继续挂等 snacks 的 autocmd"
+)
+package.loaded["snacks"] = nil
+
+-- 印章：seal = false 才能关掉（LazyVim 默认的 lualine_a = { "mode" } 与 opt-out 不可区分）
+local lualine = require("loong.lualine")
+cfg.set("seal", false)
+t.eq(lualine.with_seal({}).sections, nil, "seal=false 时 with_seal 不该塞印章")
+cfg.set("seal", true)
+t.ok(type(lualine.with_seal({}).sections.lualine_a[1]) == "function", "seal=true 时 with_seal 放印章")
+local seal_a = lualine.with_seal({ sections = { lualine_a = { "mode" } } }).sections.lualine_a
+t.ok(type(seal_a[1]) == "function", '默认的 { "mode" } 会被换成印章')
+pcall(cmd.run, "seal")
+t.eq(cfg.get().seal, false, ":Loong seal 应能关掉")
+pcall(cmd.run, "seal")
+t.eq(cfg.get().seal, true, ":Loong seal 应能打开")
+
+-- seal = false 时 apply_default 要把之前放进去的印章换回 "mode"（否则要重启 lualine）
+local fake_cfg = { sections = { lualine_a = { lualine.mode_seal() } } }
+package.loaded["lualine"] = {
+  get_config = function()
+    return fake_cfg
+  end,
+  setup = function() end,
+}
+cfg.set("seal", false)
+lualine.apply_default()
+t.eq(fake_cfg.sections.lualine_a[1], "mode", "seal=false 时 apply_default 把印章换回 mode")
+cfg.set("seal", true)
+lualine.apply_default()
+t.ok(type(fake_cfg.sections.lualine_a[1]) == "function", "seal=true 时 apply_default 放回印章")
+package.loaded["lualine"] = nil
+
+-- styles{} 的显式字段优先：:Loong italic_comments 必须改真正生效的那一层
+cfg.setup({ styles = { comments = { italic = true } } })
+pcall(cmd.run, "italic_comments")
+t.eq(cfg.get().styles.comments.italic, false, ":Loong italic_comments 改的是 styles.comments.italic")
+t.eq(cfg.get().italic_comments, true, "styles 生效时不该动旧键 italic_comments")
+pcall(cmd.run, "italic_comments")
+t.eq(cfg.get().styles.comments.italic, true, ":Loong italic_comments 能翻回去")
+cfg.set("styles", {})
+
+-- 切到别的配色：loong 改过的 fillchars / 'winborder' / pane 框都要收干净
+vim.cmd("colorscheme loong")
+vim.o.laststatus = 2
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+vim.cmd("silent! only")
+vim.cmd("vsplit")
+local winsep = require("loong.winsep")
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+local function frame_count()
+  local n = 0
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(w).relative ~= "" then
+      n = n + 1
+    end
+  end
+  return n
+end
+t.eq(frame_count(), 4, "切配色前 pane 框应已画出")
+t.ok(vim.o.fillchars:find("vert:║", 1, true) ~= nil, "切配色前 fillchars 是回纹")
+vim.cmd("colorscheme default")
+vim.wait(100)
+t.eq(vim.g.colors_name, "default", "切到 default 配色")
+t.eq(frame_count(), 0, "切走配色后 pane 框浮窗应被收掉")
+t.ok(vim.o.fillchars:find("vert:║", 1, true) == nil, "切走配色后 fillchars 不应残留回纹")
+t.eq(vim.o.winborder, winborder_before, "切走配色后 'winborder' 应还原")
 
 t.done("tests/load.lua")

@@ -94,6 +94,8 @@ end
 -- 第一次改 fillchars 前保存原值，`border = "none"` 时能精确还原我们改过的键，
 -- 同时保留 LazyVim 等设置的 eob / fold / diff 等其它字段。
 local saved_fillchars = nil
+-- 'winborder' 是全局选项：切到别的配色时要还原用户原来的值。
+local saved_winborder = nil
 
 local function apply_fillchars(chars)
   local cur = vim.api.nvim_get_option_value("fillchars", {})
@@ -183,6 +185,21 @@ local function restore_all()
   end
 end
 
+--- 切到别的配色时把 loong 改过的全局状态还回去：fillchars 盒线、活动边框
+--- winhighlight、'winborder'。高亮组由新配色自己的 `hi clear` 负责。
+function M.restore()
+  current = { active_border = false }
+  pcall(vim.api.nvim_del_augroup_by_name, "LoongActiveBorder")
+  restore_all()
+  restore_fillchars()
+  if saved_winborder ~= nil then
+    pcall(function()
+      vim.o.winborder = saved_winborder
+    end)
+    saved_winborder = nil
+  end
+end
+
 local function update_active()
   for win in pairs(active_original) do
     if not vim.api.nvim_win_is_valid(win) then
@@ -234,6 +251,9 @@ function M.apply(opts, palette)
   opts = opts or {}
   local p = palette or base_palette
   current = opts
+  if saved_winborder == nil then
+    saved_winborder = vim.o.winborder
+  end
   vim.o.winborder = opts.winborder or "rounded"
 
   local style = opts.border or "meander"

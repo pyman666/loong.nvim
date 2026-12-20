@@ -99,22 +99,39 @@ local function seal_of(mode)
   return SEAL[mode:sub(1, 1)] or mode
 end
 
+-- 自己放的印章组件：闭包没法比地址（每次 setup 都是新函数），函数又是值类型、
+-- 不能挂字段，所以用弱键表认领。`seal = false` 时靠它把印章换回 "mode"。
+local seal_fns = setmetatable({}, { __mode = "k" })
+
 --- lualine 组件：印章式 mode 段。用法 `lualine_a = { require("loong.lualine").mode_seal() }`。
 ---@return function
 function M.mode_seal()
-  return function()
+  local fn = function()
     local mode = vim.api.nvim_get_mode().mode
     return " " .. seal_of(mode) .. " "
   end
+  seal_fns[fn] = true
+  return fn
+end
+
+--- 是不是 loong 自己放的印章组件。
+---@param comp any
+---@return boolean
+local function is_loong_seal(comp)
+  return type(comp) == "function" and seal_fns[comp] == true
 end
 
 --- 给 lualine 的 opts 打上默认印章（纯函数，不调用 setup）。
 --- 用于 lazy.nvim 的 `opts = function(_, opts) ... end`：直接 return 它即可。
---- 显式传了 sections.lualine_a（且第一项不是 "mode"）就尊重你的配置，不强行覆盖。
+--- `seal = false` 时原样返回；显式传了 sections.lualine_a（且不是默认的 `{ "mode" }`）
+--- 就尊重你的配置，不强行覆盖。
 ---@param opts? table
 ---@return table
 function M.with_seal(opts)
   opts = opts or {}
+  if require("loong.config").get().seal == false then
+    return opts
+  end
   opts.sections = opts.sections or {}
   local a = opts.sections.lualine_a
   if a == nil then
@@ -154,13 +171,12 @@ local function is_lazyvim_clock(comp)
   return #prefix <= 4
 end
 
---- 识别 loong 自己的时辰组件（旧版纯函数 / 新版带 color 的表），用于升级。
+--- 识别旧版 loong 时辰组件（纯函数），用于升级成带 color 的新表。
+--- 新版表带 `__loong_clock` 标记，不需要（也不该）每次 load 都替换一遍：
+--- 替换会 `changed = true`，进而每次 load 都 `lualine.setup` 一次。
 ---@param comp any
 ---@return boolean
 local function is_loong_clock(comp)
-  if type(comp) == "table" and comp.__loong_clock then
-    return true
-  end
   if type(comp) == "function" then
     local ok, out = pcall(comp)
     return ok and type(out) == "string" and out:match("[時初正]$") ~= nil
@@ -219,8 +235,9 @@ local function retry_until_ready(apply)
 end
 
 --- 把印章（mode 段）和中国时辰（右侧时间）设为默认（loong 零配置开启）。
---- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章；lualine_z 为空则补一个
---- 时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换。用户自己配过的段不动
+--- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章（想关掉用 `seal = false`，
+--- 不是把 lualine_a 写成 "mode"——LazyVim 默认就是 "mode"，分不出来）；lualine_z 为空
+--- 则补一个时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换。用户自己配过的段不动
 --- （想去掉时辰，把 `sections.lualine_z` 设成别的或 `{}`）。lualine 若还没加载
 --- （如 LazyVim 的 VeryLazy 事件），等它加载后再补。在 `require("loong").load()` 里自动调用。
 function M.apply_default()
@@ -233,10 +250,16 @@ function M.apply_default()
     cfg.sections = cfg.sections or {}
     local changed = false
 
-    -- 印章：默认 mode 段
+    -- 印章：默认 mode 段；seal = false 时把之前放进去的印章换回 "mode"，
+    -- 这样 `:Loong seal` 能立刻看到效果，而不是要重启 lualine。
     local a = cfg.sections.lualine_a
-    if a and #a == 1 and a[1] == "mode" then
-      a[1] = M.mode_seal()
+    if require("loong.config").get().seal ~= false then
+      if a == nil or (#a == 1 and a[1] == "mode") then
+        cfg.sections.lualine_a = { M.mode_seal() }
+        changed = true
+      end
+    elseif a and #a == 1 and is_loong_seal(a[1]) then
+      a[1] = "mode"
       changed = true
     end
 

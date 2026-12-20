@@ -15,6 +15,10 @@ local active_palette, active_opts, accent_index, active_border_base
 local last_background, last_dark_variant
 -- 正在把变体的 'background' 同步给 Neovim（异步写，避免 sourcing 期间重入）。
 local syncing_background = false
+-- ColorSchemePre 已经清理过、但之后没有一次成功的 load() 把它补回来。
+-- `:colorscheme 不存在的名字` 会在发完 ColorSchemePre 后直接报错（E185 等），
+-- ColorScheme 不再触发，界面还停在 loong 上却已经被收干净了。
+local cleaned = false
 
 --- 保存配置，并自动把配色应用成 loong（含变体）。
 --- 这样用户不用自己写 `vim.cmd.colorscheme("loong")`；`require("loong").setup({})`
@@ -138,19 +142,33 @@ local function sync_background(want)
 end
 
 --- 切到别的配色时收掉 loong 留在界面上的东西：pane 边框、占位 winbar、
---- fillchars 盒线、活动边框 winhighlight。`hi clear` 只清高亮组，不改这些选项，
---- 所以 `:colorscheme <other>` 之后它们会留在界面上。
+--- fillchars 盒线、活动边框 winhighlight。用 ColorSchemePre 在**新配色加载之前**
+--- 清理，新配色自己设置的 fillchars / winborder 才不会被这里恢复的旧值覆盖。
+--- 切回 loong 时也会先清一遍，再由 load() 重新应用。
+--- `:colorscheme` 可能在这之后就失败（E185 / 配色文件中途报错）：那时界面还是 loong，
+--- 清理却已经做了，所以 Pre 里补一次兜底检查。
 local function watch_colorscheme()
   local group = vim.api.nvim_create_augroup("LoongColorscheme", { clear = true })
-  vim.api.nvim_create_autocmd("ColorScheme", {
+  vim.api.nvim_create_autocmd("ColorSchemePre", {
     group = group,
     callback = function()
-      local name = tostring(vim.g.colors_name or "")
-      if name == "loong" or name:match("^loong%-") then
-        return
-      end
+      cleaned = true
       pcall(require("loong.winsep").teardown)
       pcall(require("loong.borders").restore)
+      pcall(require("loong.logo").teardown)
+      pcall(require("loong.lualine").teardown)
+      -- 成功切走时 colors_name 已经是新配色，这里什么也不做；切回 loong 时 load()
+      -- 已经把 cleaned 复位了。只有「清理了但没换成别的配色」才需要补回来。
+      vim.schedule(function()
+        if not cleaned then
+          return
+        end
+        local name = tostring(vim.g.colors_name or "")
+        if name == "loong" or name:match("^loong%-") then
+          require("loong").load({ variant = require("loong").active() })
+        end
+        cleaned = false
+      end)
     end,
   })
 end
@@ -269,6 +287,7 @@ function M.load(opts)
   pcall(require("loong.logo").apply_default)
   pcall(require("loong.lualine").apply_default)
 
+  cleaned = false
   return config.get()
 end
 

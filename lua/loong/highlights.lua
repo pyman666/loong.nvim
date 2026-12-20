@@ -424,6 +424,15 @@ function M.apply(opts, palette)
     SnacksPickerPrompt = { fg = p.gold },
     SnacksPickerSearch = { fg = p.bg, bg = p.amber },
 
+    -- snacks notifier（LazyVim 的 vim.notify 走它；nvim-notify 的 Notify* 在这套配置下不生效）
+    -- snacks 默认把正文链到 `Normal`（墨底）、边框/标题链到 `Diagnostic*`（石青），
+    -- 底色比其它浮窗暗一档，边框色平时几乎不出现，看着和主题不搭。这里按浮窗惯例
+    -- 统一：黛底 + 暗胭脂边框 + 缃色标题；只有图标按 level 上语义色（见下方循环）。
+    SnacksNotifierMinimal = { fg = p.fg, bg = p.surface },
+    SnacksNotifierHistory = { fg = p.fg, bg = p.surface },
+    SnacksNotifierHistoryTitle = { fg = p.gold, bold = true },
+    SnacksNotifierHistoryDateTime = { fg = p.muted },
+
     -- which-key
     WhichKey = { fg = p.gold },
     WhichKeyGroup = { fg = p.purple },
@@ -811,6 +820,23 @@ function M.apply(opts, palette)
     MiniIconsRed = { fg = p.red_deep },
     MiniIconsYellow = { fg = p.gold },
   }
+
+  -- 通知正文 / 边框 / 标题 / 底栏按 level 分组：SnacksNotifier{,Border,Title,Footer,Icon} + 级别。
+  -- 图标保留语义色（error 夕阳红 / warn 琥珀 / info 石青 / debug·trace 苍），其余统一浮窗色。
+  for _, lv in ipairs({
+    { "Error", p.red },
+    { "Warn", p.amber },
+    { "Info", p.info },
+    { "Debug", p.muted2 },
+    { "Trace", p.muted2 },
+  }) do
+    local suffix, icon = lv[1], lv[2]
+    plugins["SnacksNotifier" .. suffix] = { fg = p.fg, bg = p.surface }
+    plugins["SnacksNotifierBorder" .. suffix] = { fg = p.border, bg = p.surface }
+    plugins["SnacksNotifierTitle" .. suffix] = { fg = p.gold, bg = p.surface, bold = true }
+    plugins["SnacksNotifierFooter" .. suffix] = { fg = p.muted, bg = p.surface }
+    plugins["SnacksNotifierIcon" .. suffix] = { fg = icon }
+  end
 
   -- 合并成一张表，跑 on_highlights 钩子后再一次性 set。
   -- 钩子签名：on_highlights(groups, palette)，可直接改 groups[name]。

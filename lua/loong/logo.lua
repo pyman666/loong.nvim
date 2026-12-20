@@ -68,7 +68,12 @@ local function apply()
     return true
   end
   -- 只补 header，不重建整个 dashboard 表（否则会丢掉用户的其它 dashboard 字段）。
-  dashboard.preset = dashboard.preset or {}
+  -- preset = false 是用户明确关掉预设，和 dashboard = false 一样要尊重。
+  if dashboard.preset == nil then
+    dashboard.preset = {}
+  elseif type(dashboard.preset) ~= "table" then
+    return true
+  end
   local h = dashboard.preset.header
   -- LazyVim 默认 logo 是 ██╗ 方块字；loong 的盘龙是 +/= 字符，不会误判。
   local is_lazyvim_default = type(h) == "string" and h:find("█") ~= nil
@@ -89,6 +94,18 @@ local function unwait()
   pcall(vim.api.nvim_del_augroup_by_name, WAIT_GROUP)
 end
 
+--- loong 还是当前配色吗。retry 是 vim.schedule 的：从排队到真正执行之间
+--- 可能已经切走了，那时就不能再往 snacks 里写 loong logo。
+local function loong_active()
+  local name = tostring(vim.g.colors_name or "")
+  return name == "loong" or name:match("^loong%-") ~= nil
+end
+
+---切走配色时撤掉等待 snacks 的 autocmd，避免 snacks 之后才加载时在别的主题下补 loong logo。
+function M.teardown()
+  unwait()
+end
+
 function M.apply_default()
   if apply() then
     unwait()
@@ -102,6 +119,10 @@ function M.apply_default()
   local group = vim.api.nvim_create_augroup(WAIT_GROUP, { clear = true })
   local function retry()
     vim.schedule(function()
+      if not loong_active() then
+        unwait()
+        return
+      end
       if apply() then
         unwait()
       end

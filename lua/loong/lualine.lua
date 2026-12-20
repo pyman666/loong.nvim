@@ -173,7 +173,7 @@ end
 
 --- 识别旧版 loong 时辰组件（纯函数），用于升级成带 color 的新表。
 --- 新版表带 `__loong_clock` 标记，不需要（也不该）每次 load 都替换一遍：
---- 替换会 `changed = true`，进而每次 load 都 `lualine.setup` 一次。
+--- 替换会丢掉运行时的改动，也没必要多生成一个闭包。
 ---@param comp any
 ---@return boolean
 local function is_loong_clock(comp)
@@ -194,6 +194,18 @@ local function unwait()
   pcall(vim.api.nvim_del_augroup_by_name, WAIT_GROUP)
 end
 
+--- loong 还是当前配色吗。retry 是 vim.schedule 的：从排队到真正执行之间
+--- 可能已经切走了，那时就不能再往 lualine 里补印章 / 时辰。
+local function loong_active()
+  local name = tostring(vim.g.colors_name or "")
+  return name == "loong" or name:match("^loong%-") ~= nil
+end
+
+---切走配色时撤掉等待 lualine 的 autocmd，避免 lualine 之后才加载时在别的主题下补印章/时辰。
+function M.teardown()
+  unwait()
+end
+
 ---apply() 返回 true = lualine 已就绪（之后不必再试）；false = 还没加载，等事件再来。
 ---@param apply fun(): boolean
 local function retry_until_ready(apply)
@@ -209,6 +221,10 @@ local function retry_until_ready(apply)
   local group = vim.api.nvim_create_augroup(WAIT_GROUP, { clear = true })
   local function retry()
     vim.schedule(function()
+      if not loong_active() then
+        unwait()
+        return
+      end
       if apply() then
         unwait()
       end
@@ -248,7 +264,6 @@ function M.apply_default()
     end
     local cfg = lualine.get_config()
     cfg.sections = cfg.sections or {}
-    local changed = false
 
     -- 印章：默认 mode 段；seal = false 时把之前放进去的印章换回 "mode"，
     -- 这样 `:Loong seal` 能立刻看到效果，而不是要重启 lualine。
@@ -256,25 +271,27 @@ function M.apply_default()
     if require("loong.config").get().seal ~= false then
       if a == nil or (#a == 1 and a[1] == "mode") then
         cfg.sections.lualine_a = { M.mode_seal() }
-        changed = true
       end
     elseif a and #a == 1 and is_loong_seal(a[1]) then
       a[1] = "mode"
-      changed = true
     end
 
     -- 时辰：替换 LazyVim 默认时间；升级旧版 loong 时辰组件；没有 z 段就补一个
     local z = cfg.sections.lualine_z
     if z == nil then
       cfg.sections.lualine_z = { M.clock() }
-      changed = true
     elseif #z == 1 and (is_lazyvim_clock(z[1]) or is_loong_clock(z[1])) then
       z[1] = M.clock()
-      changed = true
     end
 
-    if changed then
-      pcall(lualine.setup, cfg)
+    -- 无条件 setup：load() 开头有 `hi clear`，会把 lualine 自己生成的 lualine_a_normal
+    -- 等组一起清掉；lualine 只在 ColorScheme 事件里重建它们，而 `:Loong` 的各种开关
+    -- 走的是 load()（不触发 ColorScheme）。不重建的话状态栏整片失去颜色（印章 / 时辰
+    -- 那一块变成黑底黑字）。setup 幂等，且 lualine 会先清自己的 augroup，不会叠加。
+    local ok, err = pcall(lualine.setup, cfg)
+    if not ok then
+      vim.notify("loong: lualine.setup failed: " .. tostring(err), vim.log.levels.ERROR)
+      return false
     end
     return true
   end

@@ -25,6 +25,15 @@ for _, v in ipairs(variants) do
   t.ok(fg("Keyword") ~= nil, v.name .. " Keyword 无前景色")
   t.ok(vim.g.terminal_color_0 ~= nil, v.name .. " terminal_color_0 未写入")
   t.ok(vim.g.terminal_color_15 ~= nil, v.name .. " terminal_color_15 未写入")
+  -- snacks notifier：跟其它浮窗用同一套色，而不是 snacks 默认的 Normal 底 + Diagnostic 边框
+  t.eq(
+    vim.api.nvim_get_hl(0, { name = "SnacksNotifierInfo" }).bg,
+    vim.api.nvim_get_hl(0, { name = "NormalFloat" }).bg,
+    v.name .. " 通知底色应与 NormalFloat 一致"
+  )
+  t.eq(fg("SnacksNotifierBorderWarn"), fg("FloatBorder"), v.name .. " 通知边框应跟浮窗边框同色")
+  t.eq(fg("SnacksNotifierTitleInfo"), fg("FloatTitle"), v.name .. " 通知标题应跟浮窗标题同色")
+  t.eq(fg("SnacksNotifierIconError"), fg("DiagnosticError"), v.name .. " 通知图标保留 error 语义色")
 end
 
 -- 回到默认变体，验证 fillchars 盒线 / 时辰组件 / 命令可用
@@ -145,6 +154,25 @@ lualine.apply_default()
 t.ok(type(fake_cfg.sections.lualine_a[1]) == "function", "seal=true 时 apply_default 放回印章")
 package.loaded["lualine"] = nil
 
+-- load() 开头的 `hi clear` 会把 lualine 自己生成的 lualine_a_normal 等组一起清掉；
+-- lualine 只在 ColorScheme 事件里重建，而 `:Loong` 的各种开关走的是 load()（不触发
+-- ColorScheme），所以即使段配置已经就绪也必须 setup 一次，否则状态栏整片失去颜色。
+local setup_calls = 0
+local ready_cfg = {
+  sections = { lualine_a = { lualine.mode_seal() }, lualine_z = { lualine.clock() } },
+}
+package.loaded["lualine"] = {
+  get_config = function()
+    return ready_cfg
+  end,
+  setup = function()
+    setup_calls = setup_calls + 1
+  end,
+}
+lualine.apply_default()
+t.eq(setup_calls, 1, "段配置已就绪时 apply_default 仍要 setup（重建 hi clear 掉的组）")
+package.loaded["lualine"] = nil
+
 -- styles{} 的显式字段优先：:Loong italic_comments 必须改真正生效的那一层
 cfg.setup({ styles = { comments = { italic = true } } })
 pcall(cmd.run, "italic_comments")
@@ -184,5 +212,64 @@ t.eq(vim.g.colors_name, "default", "切到 default 配色")
 t.eq(frame_count(), 0, "切走配色后 pane 框浮窗应被收掉")
 t.ok(vim.o.fillchars:find("vert:║", 1, true) == nil, "切走配色后 fillchars 不应残留回纹")
 t.eq(vim.o.winborder, winborder_before, "切走配色后 'winborder' 应还原")
+
+-- 切到会自己设置 fillchars / winborder 的配色时，新配色设置的值不能被 loong 的清理覆盖
+local fake_dir = vim.fn.tempname()
+vim.fn.mkdir(fake_dir .. "/colors", "p")
+vim.fn.writefile({
+  "vim.g.colors_name = 'othertest'",
+  "vim.o.fillchars = 'eob: ,vert:│'",
+  "vim.o.winborder = 'single'",
+}, fake_dir .. "/colors/othertest.lua")
+vim.opt.rtp:append(fake_dir)
+vim.cmd("colorscheme loong")
+vim.cmd("colorscheme othertest")
+t.eq(vim.g.colors_name, "othertest", "切到自定义配色")
+t.ok(vim.o.fillchars:find("vert:│", 1, true) ~= nil, "新配色的 fillchars 应保留")
+t.eq(vim.o.winborder, "single", "新配色的 winborder 应保留")
+vim.opt.rtp:remove(fake_dir)
+vim.fn.delete(fake_dir, "rf")
+
+-- 切走配色后，等 snacks / lualine 的 autocmd 也要撤掉
+package.loaded["snacks"] = nil
+package.loaded["lualine"] = nil
+require("loong.logo").apply_default()
+require("loong.lualine").apply_default()
+t.ok(pcall(vim.api.nvim_get_autocmds, { group = "LoongLogoDefault" }), "logo 等待组应在")
+t.ok(pcall(vim.api.nvim_get_autocmds, { group = "LoongLualineDefault" }), "lualine 等待组应在")
+vim.cmd("colorscheme default")
+t.ok(not pcall(vim.api.nvim_get_autocmds, { group = "LoongLogoDefault" }), "切走后 logo 等待组应撤掉")
+t.ok(not pcall(vim.api.nvim_get_autocmds, { group = "LoongLualineDefault" }), "切走后 lualine 等待组应撤掉")
+
+-- preset = false 是用户明确关掉 dashboard 预设，不能被当成「没配」
+package.loaded["snacks"] = { config = { dashboard = { preset = false } } }
+require("loong.logo").apply_default()
+t.eq(package.loaded["snacks"].config.dashboard.preset, false, "dashboard.preset = false 不应被重建")
+package.loaded["snacks"] = nil
+
+-- `:colorscheme` 失败（E185 等）：ColorSchemePre 已经清理、ColorScheme 不会触发，
+-- 界面还停在 loong 上，所以盒线 / 'winborder' / pane 框都得被补回来。
+vim.cmd("colorscheme loong")
+local healed_winborder = vim.o.winborder
+t.ok(vim.o.fillchars:find("vert:║", 1, true) ~= nil, "前置：回到 loong 后 fillchars 是回纹")
+t.ok(pcall(vim.api.nvim_get_autocmds, { group = "LoongPaneFrame" }), "前置：回到 loong 后 pane 框 autocmd 在")
+t.ok(not pcall(vim.cmd, "colorscheme no_such_scheme_xyz"), ":colorscheme 不存在的配色应报错")
+vim.wait(50) -- 兜底是 vim.schedule 的
+t.eq(vim.g.colors_name, "loong", "失败的 :colorscheme 不改变 colors_name")
+t.ok(vim.o.fillchars:find("vert:║", 1, true) ~= nil, "失败的 :colorscheme 之后盒线应被补回")
+t.eq(vim.o.winborder, healed_winborder, "失败的 :colorscheme 之后 'winborder' 应被补回")
+t.ok(pcall(vim.api.nvim_get_autocmds, { group = "LoongPaneFrame" }), "失败的 :colorscheme 之后 pane 框 autocmd 应被补回")
+
+-- 切走配色之后，已经排进队列的「等 snacks」retry 不能再往 snacks 里写 loong logo
+vim.cmd("colorscheme loong")
+package.loaded["snacks"] = nil
+require("loong.logo").apply_default() -- snacks 还没加载：挂上等待组
+vim.api.nvim_exec_autocmds("User", { pattern = "LazyLoad" }) -- retry 已经 vim.schedule 了
+vim.cmd("colorscheme default") -- 同一个 tick 里切走
+local late_snacks = { config = {} }
+package.loaded["snacks"] = late_snacks -- snacks 现在才「加载完」
+vim.wait(50)
+t.ok(late_snacks.config.dashboard == nil, "切走配色后，排队中的 retry 不该再写入 loong logo")
+package.loaded["snacks"] = nil
 
 t.done("tests/load.lua")

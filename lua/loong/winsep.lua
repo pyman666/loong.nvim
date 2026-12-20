@@ -466,6 +466,9 @@ function M.teardown()
   state.enabled = false
   pcall(vim.api.nvim_del_augroup_by_name, "LoongPaneFrame")
   M.clear_all()
+  -- clear_all 之前就删了 autocmd，WinClosed 不会再把 mine 里的旧窗口 id 清掉。
+  state.mine = {}
+  state.text = {}
 end
 
 --- 开关（`:Loong pane_frame` 用）。配置是 off 时重新打开回落到 flash。

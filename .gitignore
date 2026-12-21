@@ -1,4 +1,4 @@
-# helptags 构建产物（安装时由插件管理器 / :helptags 生成）
+# helptags 构建产物
 doc/tags
 tags
 

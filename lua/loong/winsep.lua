@@ -42,7 +42,16 @@ local state = {
   corner = "meander",
   mine = {}, -- 自己开的浮窗 id：用来忽略自己引发的 WinClosed / WinNew
   creating = false, -- 正在开/收边框浮窗
+  last_pane = nil, -- 上一次聚焦的真实 pane winid（flash 只在从其他 pane 切过来时触发）
 }
+
+local function current_real_win()
+  local w = vim.api.nvim_get_current_win()
+  if vim.api.nvim_win_is_valid(w) and vim.api.nvim_win_get_config(w).relative == "" then
+    return w
+  end
+  return nil
+end
 
 local function chars()
   return CORNERS[state.corner] or CORNERS.meander
@@ -364,22 +373,69 @@ local function flash_start()
     0,
     vim.schedule_wrap(function()
       if state.enabled and state.mode == "flash" then
-        M.clear()
+        M.clear_all()
       end
     end)
   )
 end
 
 --- 主入口：根据聚焦窗口重画边框
-function M.update()
+---@param opts? { flash?: boolean }
+function M.update(opts)
   if not state.enabled then
     return
   end
-  local palette = state.palette or require("loong.palette")
-  set_hl(palette)
+  local force_flash = opts and opts.flash == true
+
+  local curwin = current_real_win()
+  if not curwin then
+    -- 聚焦的是浮窗（which-key / LSP hover / picker / cmdline 等）：
+    -- 不改 last_pane，也不拆框，等焦点回到真实 pane 再判断。
+    return
+  end
+
+  local prev_pane = state.last_pane
+  local switched_pane = (prev_pane ~= nil and prev_pane ~= curwin)
+  state.last_pane = curwin
 
   local tab = vim.api.nvim_get_current_tabpage()
   local frame = state.frames[tab]
+
+  -- flash 模式严格只在「从其他真实 pane 切到当前真实 pane」（或显式开关）时点亮；
+  -- 其他时候（临时浮窗开关、窗口缩放、初始化等）绝不点亮。
+  -- 若当前正处于 2 秒点亮期内发生缩放/关窗，仅同步位置（或单窗时收框），不重置计时器。
+  if state.mode == "flash" and not switched_pane and not force_flash then
+    if not frame then
+      return
+    end
+    local palette = state.palette or require("loong.palette")
+    set_hl(palette)
+    local lay, keep = layout()
+    if not lay then
+      if not keep then
+        M.clear()
+      end
+      return
+    end
+    local bufs = ensure_bufs()
+    state.creating = true
+    for i, edge in ipairs(EDGES) do
+      local geo = lay[edge]
+      if geo then
+        fill_buf(edge, bufs[i], geo.text)
+        frame[edge] = show_win(bufs[i], frame[edge], geo.row, geo.col, geo.w, geo.h)
+      else
+        hide_win(frame[edge])
+        frame[edge] = nil
+      end
+    end
+    state.creating = false
+    return
+  end
+
+  local palette = state.palette or require("loong.palette")
+  set_hl(palette)
+
   if not frame then
     frame = {}
     state.frames[tab] = frame
@@ -398,7 +454,6 @@ function M.update()
   -- always 模式顶边要占行时用 winbar 在 pane 顶上腾出一行；不占行就还原，别让内容区
   -- 一直少一行。窗口自己已有非空 winbar 时那一行本来就是真行，不覆盖也不清空它。新
   -- split 会继承上一个窗口的占位，那种情况本来就已经占好了行，直接沿用。
-  local curwin = vim.api.nvim_get_current_win()
   local wb = vim.api.nvim_get_option_value("winbar", { win = curwin })
   local reserve = lay.winbar and (wb == "" or wb == WINBAR_SPACER)
   clear_winbar(reserve and curwin or nil)
@@ -469,6 +524,7 @@ function M.teardown()
   -- clear_all 之前就删了 autocmd，WinClosed 不会再把 mine 里的旧窗口 id 清掉。
   state.mine = {}
   state.text = {}
+  state.last_pane = nil
 end
 
 --- 开关（`:Loong pane_frame` 用）。配置是 off 时重新打开回落到 flash。
@@ -480,7 +536,7 @@ function M.enable(v)
   if not v then
     M.clear_all()
   else
-    M.update()
+    M.update({ flash = true })
   end
 end
 
@@ -522,6 +578,7 @@ function M.setup(opts, palette)
     if corner_changed then
       state.text = {}
     end
+    state.last_pane = current_real_win()
     vim.api.nvim_create_autocmd(
       { "WinEnter", "WinNew", "WinClosed", "WinResized", "VimResized", "TabEnter", "VimEnter" },
       {
@@ -538,11 +595,17 @@ function M.setup(opts, palette)
           elseif state.creating then
             return
           end
-          vim.schedule(M.update)
+          vim.schedule(function()
+            M.update()
+          end)
         end,
       }
     )
-    vim.schedule(M.update)
+    if state.mode == "always" then
+      vim.schedule(function()
+        M.update()
+      end)
+    end
   else
     M.clear_all()
   end

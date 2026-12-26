@@ -4,7 +4,10 @@
 -- 色值只来自 lua/loong/palette.lua + variants.lua；不要手改生成物。
 local variants = require("loong.variants")
 
-local root = vim.fn.getcwd()
+-- 以脚本自身位置定位仓库根目录，避免从其他目录执行时把 extras 写错位置。
+local src = debug.getinfo(1, "S").source or ""
+local script_path = src:sub(1, 1) == "@" and src:sub(2) or nil
+local root = script_path and vim.fn.fnamemodify(script_path, ":p:h:h") or vim.fn.getcwd()
 
 local function write(rel, text)
   local path = root .. "/" .. rel

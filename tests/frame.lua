@@ -115,6 +115,26 @@ local function check_rect(label, mode, curwin, list)
   end
 end
 
+local function other_real_win(cur)
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if w ~= cur and vim.api.nvim_win_get_config(w).relative == "" then
+      return w
+    end
+  end
+  return nil
+end
+
+--- 走真实切窗路径触发 flash：先落在相邻窗口调用 setup，再切回目标窗口并 update()。
+local function setup_and_focus(target, opts)
+  local prev = other_real_win(target)
+  if prev and opts.pane_frame_mode == "flash" then
+    vim.api.nvim_set_current_win(prev)
+  end
+  winsep.setup(opts, require("loong.colors").get())
+  vim.api.nvim_set_current_win(target)
+  winsep.update()
+end
+
 local combos = 0
 for _, ls in ipairs({ 0, 1, 2, 3 }) do
   for _, ch in ipairs({ 0, 1 }) do
@@ -127,11 +147,12 @@ for _, ls in ipairs({ 0, 1, 2, 3 }) do
         vim.o.showtabline = tabline
         local label = ("ls=%d ch=%d tab=%d %s %s"):format(ls, ch, tabline, kind, mode)
         local cur = setup_layout(kind)
-        winsep.setup(
-          { pane_frame = true, pane_frame_mode = mode, pane_frame_edges = "screen", frame_corner = "meander" },
-          require("loong.colors").get()
-        )
-        winsep.update()
+        setup_and_focus(cur, {
+          pane_frame = true,
+          pane_frame_mode = mode,
+          pane_frame_edges = "screen",
+          frame_corner = "meander",
+        })
         local list = floats()
         local bad = protected_rows()
         for _, f in ipairs(list) do
@@ -153,12 +174,13 @@ for _, ls in ipairs({ 0, 1, 2, 3 }) do
     vim.o.cmdheight = 1
     vim.o.showtabline = 2
     local label = ("shared ls=%d %s"):format(ls, kind)
-    setup_layout(kind)
-    winsep.setup(
-      { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "shared", frame_corner = "meander" },
-      require("loong.colors").get()
-    )
-    winsep.update()
+    local cur = setup_layout(kind)
+    setup_and_focus(cur, {
+      pane_frame = true,
+      pane_frame_mode = "flash",
+      pane_frame_edges = "shared",
+      frame_corner = "meander",
+    })
     local bad = protected_rows()
     for _, f in ipairs(floats()) do
       for r = f.row, f.row + f.h - 1 do
@@ -168,6 +190,23 @@ for _, ls in ipairs({ 0, 1, 2, 3 }) do
     winsep.clear()
   end
 end
+
+-- flash 模式：未切换真实窗口时 update() 不应凭空点亮；切换窗口后才点亮
+vim.o.laststatus = 2
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+local flash_cur = setup_layout("vsplit")
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+t.eq(#floats(), 0, "flash 模式下未切窗调用 update() 不应画框")
+local flash_other = other_real_win(flash_cur)
+vim.api.nvim_set_current_win(flash_other)
+winsep.update()
+t.eq(#floats(), 4, "flash 模式下切换到另一真实窗口后应画出 4 条边框")
+winsep.clear()
 
 -- off：一条边都不画
 vim.o.laststatus = 2
@@ -242,11 +281,12 @@ for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
   end
 end
 vim.api.nvim_set_current_win(top_win)
-winsep.setup(
-  { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "screen", frame_corner = "meander" },
-  require("loong.colors").get()
-)
-winsep.update()
+setup_and_focus(top_win, {
+  pane_frame = true,
+  pane_frame_mode = "flash",
+  pane_frame_edges = "screen",
+  frame_corner = "meander",
+})
 local lowest
 for _, f in ipairs(floats()) do
   if f.h == 1 and (not lowest or f.row > lowest.row) then
@@ -256,6 +296,119 @@ end
 local tpos = vim.api.nvim_win_get_position(top_win)
 local th = vim.api.nvim_win_get_height(top_win)
 t.eq(lowest and lowest.row, tpos[1] + th, "ls=3 非底部 pane 的底边应画在窗间分隔行上，不后退")
+winsep.clear()
+
+-- always 模式 + 用户自定义 winbar：顶边下移避开用户 winbar，不永久盖住文件名且保持完整四条边
+vim.o.laststatus = 3
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+local wb_win = setup_layout("vsplit")
+vim.api.nvim_set_option_value("winbar", "%f", { win = wb_win })
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "always", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+local wb_pos = vim.api.nvim_win_get_position(wb_win)
+local wb_floats = floats()
+t.eq(#wb_floats, 4, "自定义 winbar 下 always 模式仍应画完整 4 条边")
+local wb_up
+for _, f in ipairs(wb_floats) do
+  if f.h == 1 and (not wb_up or f.row < wb_up.row) then
+    wb_up = f
+  end
+end
+t.eq(wb_up and wb_up.row, wb_pos[1] + 1, "自定义 winbar 下顶边应避开 winbar 行（落在 row+1）")
+t.eq(vim.api.nvim_get_option_value("winbar", { win = wb_win }), "%f", "用户自定义 winbar 不应被覆写")
+winsep.clear()
+vim.api.nvim_set_option_value("winbar", "", { win = wb_win })
+
+-- 多 tab 隔离：两个 tab 的边框使用各自独立的 scratch buffer，互不覆盖行数
+vim.o.laststatus = 3
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+local tab1_win = setup_layout("vsplit")
+local tab1 = vim.api.nvim_get_current_tabpage()
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "always", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+local function tab_vert_buf(tab)
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+    local c = vim.api.nvim_win_get_config(w)
+    if c.relative ~= "" and c.width == 1 and c.height > 1 then
+      local b = vim.api.nvim_win_get_buf(w)
+      return b, vim.api.nvim_buf_line_count(b)
+    end
+  end
+  return nil, 0
+end
+local t1_buf, t1_lines = tab_vert_buf(tab1)
+t.ok(t1_buf ~= nil and t1_lines > 5, "tab1 竖边 buffer 应已绘制")
+
+vim.cmd("tabnew")
+local tab2 = vim.api.nvim_get_current_tabpage()
+vim.cmd("split")
+winsep.update()
+local t2_buf, t2_lines = tab_vert_buf(tab2)
+t.ok(t2_buf ~= nil and t2_buf ~= t1_buf, "tab2 应使用独立于 tab1 的 scratch buffer")
+t.ok(t2_lines ~= t1_lines, "tab2（上下分屏）与 tab1（左右分屏）竖边行数不同")
+t.eq(vim.api.nvim_buf_line_count(t1_buf), t1_lines, "tab2 绘制后 tab1 的竖边 buffer 行数不得被覆盖")
+-- winsep.clear() 只清当前 tab 的占位 winbar，不干扰其它 tab
+local tab1_wb_before = vim.api.nvim_get_option_value("winbar", { win = tab1_win })
+winsep.clear()
+t.eq(
+  vim.api.nvim_get_option_value("winbar", { win = tab1_win }),
+  tab1_wb_before,
+  "在 tab2 调用 clear() 不应清掉 tab1 的占位 winbar"
+)
+
+vim.cmd("tabclose")
+vim.api.nvim_set_current_win(tab1_win)
+winsep.update()
+t.ok(not vim.api.nvim_buf_is_valid(t2_buf), "关闭 tab2 后其 scratch buffer 应被自动回收")
+winsep.clear()
+
+-- always -> flash 切换：常驻框与占位 winbar 必须立即收干净
+vim.o.laststatus = 2
+vim.o.cmdheight = 1
+vim.o.showtabline = 2
+local af_win = setup_layout("hsplit")
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "always", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+winsep.update()
+t.eq(#floats(), 4, "always 模式前置画出 4 条边")
+t.eq(vim.api.nvim_get_option_value("winbar", { win = af_win }), "%#Normal# ", "always 模式前置占 winbar")
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "screen", frame_corner = "meander" },
+  require("loong.colors").get()
+)
+t.eq(#floats(), 0, "always -> flash 后常驻框应立即收掉")
+t.eq(vim.api.nvim_get_option_value("winbar", { win = af_win }), "", "always -> flash 后占位 winbar 应立即还原")
+
+-- flash 亮框期间改 frame_corner：当前亮着的框应立即重绘为新角
+local af_other = other_real_win(af_win)
+vim.api.nvim_set_current_win(af_other)
+winsep.update()
+t.eq(#floats(), 4, "切窗触发 flash 画出 4 条边")
+winsep.setup(
+  { pane_frame = true, pane_frame_mode = "flash", pane_frame_edges = "screen", frame_corner = "round" },
+  require("loong.colors").get()
+)
+vim.wait(50)
+local top_line = nil
+for _, f in ipairs(floats()) do
+  if f.h == 1 then
+    local l = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(f.win), 0, 1, false)[1]
+    if l and l:find("╭", 1, true) then
+      top_line = l
+    end
+  end
+end
+t.ok(top_line ~= nil, "flash 亮框期间切 frame_corner = round 应立即重绘为圆角")
 winsep.clear()
 
 t.done("tests/frame.lua")

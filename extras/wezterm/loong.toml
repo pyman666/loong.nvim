@@ -6,7 +6,7 @@ cursor_fg = "#0B0B0D"
 selection_bg = "#23282B"
 selection_fg = "#EDE6DA"
 ansi = ["#0B0B0D", "#F0432A", "#789262", "#E29C45", "#177CB0", "#B06A80", "#12A182", "#D6E4E5"]
-brights = ["#75878A", "#F43E06", "#BCE672", "#FEBA07", "#4C8DAE", "#B36D61", "#BCE672", "#EDE6DA"]
+brights = ["#75878A", "#F43E06", "#BCE672", "#FEBA07", "#4C8DAE", "#B36D61", "#5CE0C8", "#EDE6DA"]
 
 [metadata]
 name = "loong"

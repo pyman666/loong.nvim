@@ -42,20 +42,33 @@ function M.index_of_hour(hour)
   return index_of(hour % 24)
 end
 
---- 当前时辰下标（0=子 … 11=亥），按中国时区或指定偏移计算。
----@param opts? { offset?: integer }
+--- 取有效时区偏移：优先显式传参，否则读 config.offset（默认 UTC+8）。
+---@param opts? { offset?: number }
+---@return number
+local function effective_offset(opts)
+  if opts and opts.offset ~= nil then
+    return opts.offset
+  end
+  local ok, cfg = pcall(require, "loong.config")
+  if ok and type(cfg.get().offset) == "number" then
+    return cfg.get().offset
+  end
+  return 8
+end
+
+--- 当前时辰下标（0=子 … 11=亥），按配置偏移或指定偏移计算。
+---@param opts? { offset?: number }
 ---@return integer 0..11
 function M.index(opts)
-  opts = opts or {}
-  return index_of(wall_clock(opts.offset or 8).hour)
+  return index_of(wall_clock(effective_offset(opts)).hour)
 end
 
 --- 当前时辰字符串，例如「申时」或「申初」。
----@param opts? { offset?: integer, half?: boolean }
+---@param opts? { offset?: number, half?: boolean }
 ---@return string
 function M.shichen_str(opts)
   opts = opts or {}
-  local t = wall_clock(opts.offset or 8)
+  local t = wall_clock(effective_offset(opts))
   return M.of_hour(t.hour, opts.half)
 end
 

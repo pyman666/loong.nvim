@@ -47,10 +47,13 @@ function M.snacks()
   return M.art
 end
 
+-- 记录 loong 替掉或自建的 dashboard 状态：只在确实由 loong 写入时于关闭/停用后精确还原。
+local applied = nil -- { created_dashboard = bool, created_preset = bool, prev_header = any }
+
 --- 把盘龙设为 snacks dashboard 的默认 header（loong 默认开启）。
 --- 仅当「没有 header」或「还是 LazyVim 的默认方块字 LAZYVIM logo」时替换；
 --- 用户自己配过的 header（非方块字）不动。
---- 在 `require("loong").load()` 里自动调用。
+--- 在组件层激活时自动调用。
 ---@return boolean true = snacks 已加载且看过 dashboard（之后不必再试）
 local function apply()
   local ok, snacks = pcall(require, "snacks")
@@ -62,6 +65,7 @@ local function apply()
   local dashboard = snacks.config.dashboard
   if dashboard == nil then
     snacks.config.dashboard = { preset = { header = M.snacks() } }
+    applied = { created_dashboard = true, created_preset = true, prev_header = nil }
     return true
   end
   if dashboard == false then
@@ -69,8 +73,10 @@ local function apply()
   end
   -- 只补 header，不重建整个 dashboard 表（否则会丢掉用户的其它 dashboard 字段）。
   -- preset = false 是用户明确关掉预设，和 dashboard = false 一样要尊重。
+  local created_preset = false
   if dashboard.preset == nil then
     dashboard.preset = {}
+    created_preset = true
   elseif type(dashboard.preset) ~= "table" then
     return true
   end
@@ -78,48 +84,101 @@ local function apply()
   -- LazyVim 默认 logo 是 ██╗ 方块字；loong 的盘龙是 +/= 字符，不会误判。
   local is_lazyvim_default = type(h) == "string" and h:find("█") ~= nil
   if h == nil or is_lazyvim_default then
+    applied = { created_dashboard = false, created_preset = created_preset, prev_header = h }
     dashboard.preset.header = M.snacks()
   end
   -- 用户自己配过 header：什么都别改，但也算「看过了」，别再挂等 snacks 的 autocmd。
   return true
 end
 
+--- 判断表是否只包含指定的唯一键（用于安全清理 loong 自建的空壳表）。
+---@param tbl table
+---@param only_key string
+---@return boolean
+local function has_only_key(tbl, only_key)
+  for k in pairs(tbl) do
+    if k ~= only_key then
+      return false
+    end
+  end
+  return true
+end
+
+--- 若当前 header 是 loong 写入的，精确还原为替换前的值（含自建的 dashboard/preset 壳）；
+--- 不碰用户自定义的 header 或后来新增的字段。
+local function restore()
+  if not applied then
+    return
+  end
+  local snap = applied
+  applied = nil
+  local snacks = package.loaded["snacks"]
+  if not (snacks and snacks.config and type(snacks.config.dashboard) == "table") then
+    return
+  end
+  local dashboard = snacks.config.dashboard
+  local preset = dashboard.preset
+  if type(preset) ~= "table" or preset.header ~= M.art then
+    return
+  end
+  if snap.created_dashboard and has_only_key(dashboard, "preset") and has_only_key(preset, "header") then
+    snacks.config.dashboard = nil
+  elseif snap.created_preset and has_only_key(preset, "header") then
+    dashboard.preset = nil
+  else
+    preset.header = snap.prev_header
+  end
+end
+
 -- 等 snacks 的补挂 autocmd：单独一个 augroup，apply 成功就整个注销。
--- 不注销的话 User LazyLoad 会常驻，之后每加载一个插件都白跑一次 apply()。
+-- generation 用于使已排进 vim.schedule 的旧 retry 在 teardown / 关闭后立即失效，
+-- 无需反向依赖上层协调模块。
 local WAIT_GROUP = "LoongLogoDefault"
 local waiting = false
+local generation = 0
 
 local function unwait()
   waiting = false
+  generation = generation + 1
   pcall(vim.api.nvim_del_augroup_by_name, WAIT_GROUP)
 end
 
---- loong 还是当前配色吗。retry 是 vim.schedule 的：从排队到真正执行之间
---- 可能已经切走了，那时就不能再往 snacks 里写 loong logo。
-local function loong_active()
-  local name = tostring(vim.g.colors_name or "")
-  return name == "loong" or name:match("^loong%-") ~= nil
-end
-
----切走配色时撤掉等待 snacks 的 autocmd，避免 snacks 之后才加载时在别的主题下补 loong logo。
+--- 切走配色或停用组件时撤掉等待 snacks 的 autocmd，并还原 loong 写入过的 header。
 function M.teardown()
   unwait()
+  restore()
 end
 
-function M.apply_default()
+---@param opts? table
+function M.apply_default(opts)
+  local enabled
+  if opts and opts.logo ~= nil then
+    enabled = opts.logo ~= false
+  else
+    enabled = require("loong.config").get().logo ~= false
+  end
+  if not enabled then
+    unwait()
+    restore()
+    return
+  end
   if apply() then
     unwait()
     return
   end
-  -- snacks 可能比配色加载得晚（dashboard 常是懒加载）：等它起来后再补一次。
+  -- snacks 可能比插件加载得晚（dashboard 常是懒加载）：等它起来后再补一次。
   if waiting then
     return
   end
   waiting = true
+  local token = generation
   local group = vim.api.nvim_create_augroup(WAIT_GROUP, { clear = true })
   local function retry()
     vim.schedule(function()
-      if not loong_active() then
+      if not waiting or token ~= generation then
+        return
+      end
+      if require("loong.config").get().logo == false then
         unwait()
         return
       end

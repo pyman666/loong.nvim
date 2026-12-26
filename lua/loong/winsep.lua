@@ -32,9 +32,9 @@ local EDGES = { "up", "down", "left", "right" }
 local FLASH_MS = 2000
 
 local state = {
-  bufs = nil, -- 4 个 scratch buffer，全局共享
+  bufs = {}, -- tabpage -> { b1, b2, b3, b4 }，按 tab 隔离避免跨 tab 几何泄漏
   frames = {}, -- tabpage -> { up=winid, down=winid, left=winid, right=winid }
-  text = {}, -- edge -> 上次写入的文本，避免重复 set_lines
+  text = {}, -- tabpage -> { edge = 上次写入的文本 }，避免重复 set_lines
   enabled = true,
   mode = "flash", -- "flash" | "always" | "off"
   palette = nil,
@@ -62,46 +62,82 @@ end
 -- 所以不能只记住「我设过哪个窗口」，得按值把残留的占位扫掉。
 local WINBAR_SPACER = "%#Normal# "
 
---- 扫掉所有窗口上的占位 winbar；keep 那个窗口留着（本次要占行）。
-local function clear_winbar(keep)
-  for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
-    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
-      if
-        win ~= keep
-        and vim.api.nvim_win_get_config(win).relative == ""
-        and vim.api.nvim_get_option_value("winbar", { win = win }) == WINBAR_SPACER
-      then
-        vim.api.nvim_set_option_value("winbar", "", { win = win })
+--- 扫掉指定 tab（或全部 tab）窗口上的占位 winbar；keep 那个窗口留着（本次要占行）。
+---@param keep? integer
+---@param only_tab? integer nil = 全部 tab
+local function clear_winbar(keep, only_tab)
+  local tabs = only_tab and { only_tab } or vim.api.nvim_list_tabpages()
+  for _, tab in ipairs(tabs) do
+    if vim.api.nvim_tabpage_is_valid(tab) then
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+        if
+          win ~= keep
+          and vim.api.nvim_win_get_config(win).relative == ""
+          and vim.api.nvim_get_option_value("winbar", { win = win }) == WINBAR_SPACER
+        then
+          vim.api.nvim_set_option_value("winbar", "", { win = win })
+        end
       end
     end
   end
 end
 
---- 高亮组：聚焦 pane 边框用点缀色
+--- 高亮组：theme 模式用 loong 点缀色；components 模式跟随当前 colorscheme
 local function set_hl(palette)
-  vim.api.nvim_set_hl(0, "LoongPaneFrame", { fg = palette.border_active })
+  if palette and palette.border_active then
+    vim.api.nvim_set_hl(0, "LoongPaneFrame", { fg = palette.border_active })
+    return
+  end
+  local spec = require("loong.util").resolve_theme_fg()
+  vim.api.nvim_set_hl(0, "LoongPaneFrame", spec)
 end
 
---- 只更新 pane_frame 高亮（时辰换色时用）。
----@param palette table
+--- 只更新 pane_frame 高亮（时辰换色或第三方配色切换时用）。
+---@param palette? table
 function M.set_hl(palette)
   set_hl(palette)
 end
 
---- 取（或建）4 个 scratch buffer
-local function ensure_bufs()
-  if state.bufs then
-    return state.bufs
+--- 取（或建）指定 tab 专属的 4 个 scratch buffer（避免跨 tab 共享导致瞬时几何泄漏）
+local function ensure_bufs(tab)
+  local list = state.bufs[tab]
+  if list then
+    local valid = true
+    for i = 1, 4 do
+      if not (list[i] and vim.api.nvim_buf_is_valid(list[i])) then
+        valid = false
+        break
+      end
+    end
+    if valid then
+      return list
+    end
   end
-  state.bufs = {}
+  list = {}
   for i = 1, 4 do
     local b = vim.api.nvim_create_buf(false, true)
     vim.bo[b].buftype = "nofile"
     vim.bo[b].bufhidden = "hide"
     vim.bo[b].swapfile = false
-    state.bufs[i] = b
+    list[i] = b
   end
-  return state.bufs
+  state.bufs[tab] = list
+  state.text[tab] = {}
+  return list
+end
+
+--- 释放指定 tab 的 scratch buffers 与文本缓存
+local function delete_tab_bufs(tab)
+  local list = state.bufs[tab]
+  if list then
+    for _, b in ipairs(list) do
+      if b and vim.api.nvim_buf_is_valid(b) then
+        pcall(vim.api.nvim_buf_delete, b, { force = true })
+      end
+    end
+    state.bufs[tab] = nil
+  end
+  state.text[tab] = nil
 end
 
 --- 把 winid 归位到 buf（同一 tab 内复用），返回 winid
@@ -202,17 +238,10 @@ local function screen_edges(row, col, h, w)
   return top, bottom, left, right
 end
 
---- 计算聚焦窗口四周的边，返回 { edge = {row, col, w, h, text} } 或 nil
+--- 计算聚焦窗口四周的边，返回 { edge = {row, col, w, h, text} } 或 nil。
+--- 调用前 M.update() 已确认当前焦点在真实窗口上，浮窗不会进入这里。
 ---@return table|nil lay
----@return boolean keep  true = 本次不该动边框（浮窗抢了焦点），保留上一帧
 local function layout()
-  if vim.api.nvim_win_get_config(0).relative ~= "" then
-    -- 聚焦的是浮窗（which-key / LSP hover / picker 等）：浮窗是临时的，不画新框，
-    -- 但也不能当成「该收框」——收框会连占位 winbar 一起还回去，内容先上跳一行、
-    -- 关掉浮窗再跳回来。保留上一帧，等焦点回到真实窗口时再更新。
-    return nil, true
-  end
-
   local wins = real_wins()
   if #wins < 2 then
     return nil -- 只有一个真实窗口时不画（浮窗不算）
@@ -282,11 +311,24 @@ local function layout()
   elseif top and top == row then
     need_winbar = reserve -- 没有 tabline：窗口顶行就是 pane 自己的顶行
   end
-  if top and top > max_row then
-    top = nil
-  end
   if bottom and bottom > max_row then
     bottom = max_row -- 落到 statusline / 命令行行上：退到最后一个内容行
+  end
+  -- always 模式下若窗口已有用户自己的非空 winbar，不把顶边压在用户的 winbar 上：
+  -- 只要下方有空间就把顶边下移一行，保留完整矩形的同时不遮住用户 winbar。
+  if need_winbar and top and top == row then
+    local cur_wb = vim.api.nvim_get_option_value("winbar", { win = curwin })
+    if cur_wb ~= "" and cur_wb ~= WINBAR_SPACER then
+      need_winbar = false
+      if bottom and row + 1 < bottom then
+        top = row + 1
+      elseif not bottom and row + 1 <= max_row then
+        top = row + 1
+      end
+    end
+  end
+  if top and top > max_row then
+    top = nil
   end
   if not (top or bottom or left or right) then
     return nil
@@ -345,12 +387,17 @@ local function layout()
   return out
 end
 
---- 把 text 写进 buffer（按行）；文本没变就跳过
-local function fill_buf(edge, buf, text)
-  if state.text[edge] == text then
+--- 把 text 写进 buffer（按行）；同一 tab 内文本没变就跳过
+local function fill_buf(tab, edge, buf, text)
+  local cache = state.text[tab]
+  if not cache then
+    cache = {}
+    state.text[tab] = cache
+  end
+  if cache[edge] == text then
     return
   end
-  state.text[edge] = text
+  cache[edge] = text
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(text, "\n", { plain = true }))
 end
 
@@ -360,6 +407,48 @@ local function flash_stop()
   if flash_timer then
     flash_timer:stop()
   end
+end
+
+local function flash_close()
+  if flash_timer then
+    flash_timer:stop()
+    if not flash_timer:is_closing() then
+      flash_timer:close()
+    end
+    flash_timer = nil
+  end
+end
+
+--- 清理已关闭 tab 的窗口与 buffer 句柄，避免长时间编辑后残留无效 tabpage 键。
+local function prune_closed_tabs()
+  for tab in pairs(state.frames) do
+    if not vim.api.nvim_tabpage_is_valid(tab) then
+      state.frames[tab] = nil
+      delete_tab_bufs(tab)
+    end
+  end
+  for tab in pairs(state.bufs) do
+    if not vim.api.nvim_tabpage_is_valid(tab) then
+      delete_tab_bufs(tab)
+    end
+  end
+end
+
+--- 按几何布局把四条边画到浮窗上（同步路径与完整绘制路径共用）。
+local function draw_edges(tab, frame, lay)
+  local bufs = ensure_bufs(tab)
+  state.creating = true
+  for i, edge in ipairs(EDGES) do
+    local geo = lay[edge]
+    if geo then
+      fill_buf(tab, edge, bufs[i], geo.text)
+      frame[edge] = show_win(bufs[i], frame[edge], geo.row, geo.col, geo.w, geo.h)
+    else
+      hide_win(frame[edge])
+      frame[edge] = nil
+    end
+  end
+  state.creating = false
 end
 
 --- flash 模式：画完等 FLASH_MS 自动收。到点只收浮窗，不动布局。
@@ -385,6 +474,7 @@ function M.update(opts)
   if not state.enabled then
     return
   end
+  prune_closed_tabs()
   local force_flash = opts and opts.flash == true
 
   local curwin = current_real_win()
@@ -408,71 +498,40 @@ function M.update(opts)
     if not frame then
       return
     end
-    local palette = state.palette or require("loong.palette")
-    set_hl(palette)
-    local lay, keep = layout()
+    set_hl(state.palette)
+    local lay = layout()
     if not lay then
-      if not keep then
-        M.clear()
-      end
+      M.clear()
       return
     end
-    local bufs = ensure_bufs()
-    state.creating = true
-    for i, edge in ipairs(EDGES) do
-      local geo = lay[edge]
-      if geo then
-        fill_buf(edge, bufs[i], geo.text)
-        frame[edge] = show_win(bufs[i], frame[edge], geo.row, geo.col, geo.w, geo.h)
-      else
-        hide_win(frame[edge])
-        frame[edge] = nil
-      end
-    end
-    state.creating = false
+    draw_edges(tab, frame, lay)
     return
   end
 
-  local palette = state.palette or require("loong.palette")
-  set_hl(palette)
+  set_hl(state.palette)
 
   if not frame then
     frame = {}
     state.frames[tab] = frame
   end
-  local bufs = ensure_bufs()
 
-  local lay, keep = layout()
+  local lay = layout()
   if not lay then
-    if keep then
-      return -- 浮窗抢了焦点：保留上一帧，别拆框、别还 winbar
-    end
     M.clear()
     return
   end
 
   -- always 模式顶边要占行时用 winbar 在 pane 顶上腾出一行；不占行就还原，别让内容区
-  -- 一直少一行。窗口自己已有非空 winbar 时那一行本来就是真行，不覆盖也不清空它。新
-  -- split 会继承上一个窗口的占位，那种情况本来就已经占好了行，直接沿用。
+  -- 一直少一行。窗口自己已有非空 winbar 时 layout() 已将顶边下移避开，不覆盖也不清空。
+  -- 新 split 会继承上一个窗口的占位，那种情况本来就已经占好了行，直接沿用。
   local wb = vim.api.nvim_get_option_value("winbar", { win = curwin })
   local reserve = lay.winbar and (wb == "" or wb == WINBAR_SPACER)
-  clear_winbar(reserve and curwin or nil)
+  clear_winbar(reserve and curwin or nil, tab)
   if reserve then
     vim.api.nvim_set_option_value("winbar", WINBAR_SPACER, { win = curwin })
   end
 
-  state.creating = true
-  for i, edge in ipairs(EDGES) do
-    local geo = lay[edge]
-    if geo then
-      fill_buf(edge, bufs[i], geo.text)
-      frame[edge] = show_win(bufs[i], frame[edge], geo.row, geo.col, geo.w, geo.h)
-    else
-      hide_win(frame[edge])
-      frame[edge] = nil
-    end
-  end
-  state.creating = false
+  draw_edges(tab, frame, lay)
 
   -- flash：框跟着焦点亮一下就走；always：一直开着，不需要计时器。
   if state.mode == "flash" then
@@ -493,8 +552,8 @@ function M.clear()
     end
     state.frames[tab] = nil
   end
-  -- 先收边框再还 winbar：否则内容区会先长一行，边框还压在那一行上。
-  clear_winbar(nil)
+  -- 先收边框再还 winbar：只清当前 tab，不干扰其它 tab 的占位 winbar。
+  clear_winbar(nil, tab)
 end
 
 --- 清掉所有 tab 的边框
@@ -519,8 +578,17 @@ end
 --- 色板把框画回来。
 function M.teardown()
   state.enabled = false
+  state.palette = nil
   pcall(vim.api.nvim_del_augroup_by_name, "LoongPaneFrame")
   M.clear_all()
+  flash_close()
+  local tabs = {}
+  for tab in pairs(state.bufs) do
+    tabs[#tabs + 1] = tab
+  end
+  for _, tab in ipairs(tabs) do
+    delete_tab_bufs(tab)
+  end
   -- clear_all 之前就删了 autocmd，WinClosed 不会再把 mine 里的旧窗口 id 清掉。
   state.mine = {}
   state.text = {}
@@ -556,11 +624,14 @@ end
 
 --- 注册 autocmd（幂等）。layout 要等窗口停稳，统一 vim.schedule。
 ---@param opts? table
----@param palette? table
+---@param palette? table nil = 跟随用户当前 colorscheme；table = 使用 loong 点缀色
 function M.setup(opts, palette)
   opts = opts or {}
-  state.palette = palette or state.palette
-  state.edges = opts.pane_frame_edges == "screen" and "screen" or "shared"
+  local prev_mode = state.mode
+  local next_edges = opts.pane_frame_edges == "screen" and "screen" or "shared"
+  local edges_changed = state.edges ~= next_edges
+  state.palette = palette
+  state.edges = next_edges
   local corner = opts.frame_corner or "meander"
   if not CORNERS[corner] then
     corner = "meander"
@@ -569,13 +640,13 @@ function M.setup(opts, palette)
   state.corner = corner
   state.mode = mode_of(opts)
   state.enabled = state.mode ~= "off"
-  if state.palette then
+  if state.enabled then
     set_hl(state.palette)
   end
 
   local group = vim.api.nvim_create_augroup("LoongPaneFrame", { clear = true })
   if state.enabled then
-    if corner_changed then
+    if corner_changed or edges_changed then
       state.text = {}
     end
     state.last_pane = current_real_win()
@@ -605,6 +676,17 @@ function M.setup(opts, palette)
       vim.schedule(function()
         M.update()
       end)
+    elseif prev_mode == "always" then
+      -- 从 always 切回 flash：立刻收掉常驻框与占位 winbar，恢复干净的按需闪现状态。
+      M.clear_all()
+    elseif corner_changed or edges_changed then
+      -- flash 亮框期间改四角或边缘模式：若当前已有亮着的框，立即按新样式同步重绘。
+      local tab = vim.api.nvim_get_current_tabpage()
+      if state.frames[tab] then
+        vim.schedule(function()
+          M.update()
+        end)
+      end
     end
   else
     M.clear_all()

@@ -20,10 +20,29 @@
 暗胭脂安静退后，关键字走绛紫，青/蓝/金各自承担语义 —— 留白透气，点睛色只在你聚焦
 的地方亮一下。
 
+## 三种模式
+
+loong 内部解耦为**配色（colorscheme）**与**中国风组件（components）**两层，通过 `mode` 提供三种使用方式：
+
+| 模式 | 说明 |
+|---|---|
+| `"theme"`（默认） | 配色 + 组件完整整体；组件颜色与 loong 色板及十二时辰点缀色联动 |
+| `"colorscheme"` | 纯配色，只上高亮与终端 16 色，不触碰 `fillchars`、`winborder`、pane 框、lualine 与启动页 |
+| `"components"` | 纯组件，保留你当前的 colorscheme（如 `tokyonight`/`catppuccin`），`pane_frame` / `active_border` / 时辰等自动跟随你的配色 |
+
+```lua
+-- 只用配色
+require("loong").setup({ mode = "colorscheme" })
+
+-- 只用组件，搭配你自己的配色
+require("loong").setup({ mode = "components" })
+```
+
 ## 中国风元素
 
-除了配色，loong 还默认带几处中国风细节，全部零配置：启动页的玄龙 logo、印章式模式段、
-状态栏的中国时辰、split 之间的盒线分隔，以及聚焦 pane 外面那圈框。
+除了配色，loong 在 `"theme"` / `"components"` 模式下默认提供几处中国风组件，每项都带独立开关：
+启动页的玄龙 logo（`logo`）、印章式模式段（`seal`）、状态栏的中国时辰（`clock`）、
+split 之间的盒线分隔（`border`），以及聚焦 pane 外面那圈框（`pane_frame`）。
 
 ### 玄龙 logo
 
@@ -33,6 +52,9 @@ loong 内置玄龙 ASCII 作为**默认** logo。加载时会自动把它设为 
 ```lua
 -- 什么都不用写；loong 自动把龙设为 snacks dashboard header
 ```
+
+想关闭请设 `logo = false`，运行时切换：`:Loong logo`（默认按是否包含 `█`
+方块字识别 LazyVim 启动页；如果你的自定义 header 也含 `█`，请设 `logo = false`）。
 
 `require("loong.logo")` 留给手动用（自定义 dashboard、alpha 等）：
 
@@ -72,8 +94,11 @@ header 颜色由主题的 `SnacksDashboardHeader`（银朱红，loong 的点睛�
 
 状态栏最右侧默认显示当前时辰（两小时一档，如「申時」），固定按中国时区
 （UTC+8）计算，与系统时区无关。**零配置就开**：loong 加载时会把 LazyVim 默认的
-时钟（图标 + `HH:MM`）换成时辰，没有时间段的 lualine 则补一个。你自己配过
-`sections.lualine_z` 就尊重你的配置（想去掉时辰设成别的或 `{}`）。
+时钟（图标 + `HH:MM`）换成时辰，没有时间段的 lualine 则补一个。想关掉设
+`clock = false`（或 `:Loong clock`）；你自己配过 `sections.lualine_z` 就尊重你的配置
+（若自写时间函数输出形状与 LazyVim 默认时钟一致，即短前缀 + `HH:MM`，也请设
+`clock = false` 保留）。
+在 `"components"` 模式下，时辰不强写 loong 配色，自动跟随你当前的 lualine 主题。
 
 | 时辰 | 现代时间（UTC+8） | 点缀色 | |
 |---|---|---|---|
@@ -99,7 +124,7 @@ opts = function(_, opts)
 end
 ```
 
-`offset` 覆盖时区偏移（默认 `8`）。只要字符串：
+`offset` 覆盖时区偏移（默认 `8`），可在 `setup({ offset = ... })` 里统一配置，时辰显示与时辰点缀色共用同一个偏移。只要字符串：
 `require("loong.clock").shichen_str()`。时辰两小时才变一次，不需要额外定时器。
 
 ### 时辰点缀
@@ -143,7 +168,8 @@ Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；�
 `"always"` 一直开着；`"off"` 等同 `pane_frame = false`。默认的 flash 不占行、不动布局，
 收掉后什么都不挡。默认 `pane_frame_edges = "screen"` 贴屏幕边也画，保证框完整可见；
 改成 `"shared"` 则只画真实窗间分隔线（更克制但框可能不完整）。always 模式下顶边用
-`winbar` 占一行，内容往下滚一行、不被压住；底边没有空行可用（Neovim 没有 winfooter，
+`winbar` 占一行，内容往下滚一行、不被压住（若窗口已有你自己的 `winbar`，顶边会
+自动下移一行避开，不遮住原 `winbar`）；底边没有空行可用（Neovim 没有 winfooter，
 窗口高度又必须铺满屏幕），收进 pane 自己的最后一行。浮窗不算 pane，单窗口或只有浮窗
 时不画。
 
@@ -166,7 +192,7 @@ Neovim 的 split 之间固定只有 1 格，原生做不出真正多格 gap；�
 | 注释 | 苍 | `#75878A` | ![](https://placehold.co/20x20/75878A/75878A.png) |
 | 正文 | 缟 | `#EDE6DA` | ![](https://placehold.co/20x20/EDE6DA/EDE6DA.png) |
 
-点睛色会随当前时辰变化，见[时辰](#时辰)。
+点睛色会随当前时辰变化，见[中国时辰](#中国时辰)。
 
 ## 要求
 
@@ -191,7 +217,8 @@ lazy.nvim：
 }
 ```
 
-`setup()` 会自己应用配色，所以不用再写 `vim.cmd.colorscheme("loong")`。
+`setup()` 在 `"theme"` / `"colorscheme"` 模式下会自动应用配色，不用再写
+`vim.cmd.colorscheme("loong")`（`"components"` 模式下保留你当前的配色）。
 要加载某个变体，在 `setup` 里传，或用 `:colorscheme loong-blade` / `loong-paper`。
 
 LazyVim：把上面的 spec 放进 `lua/plugins/`，并在 `lua/config/lazy.lua` 里把
@@ -201,9 +228,10 @@ LazyVim：把上面的 spec 放进 `lua/plugins/`，并在 `lua/config/lazy.lua`
 
 ```lua
 require("loong").setup({
+  mode = "theme",             -- "theme"（默认，整体）| "colorscheme"（纯配色）| "components"（纯组件）
   transparent = false,        -- true: Normal bg = NONE
   border = "meander",         -- "meander" | "lattice" | "ice" | "gap" | "none"
-  winborder = "rounded",      -- 浮窗边框：none/single/double/rounded/solid/shadow
+  winborder = "rounded",      -- 浮窗边框：none/single/double/rounded/solid/shadow，或 false 不修改
   italic_comments = true,
   bold_keywords = false,
   styles = {                  -- 分组样式表，优先级高于上面两个旧开关
@@ -213,6 +241,9 @@ require("loong").setup({
     variables = {},
   },
   seal = true,                -- 印章式 mode 段；false 回经典 NORMAL/INSERT
+  clock = true,               -- 状态栏中国时辰段
+  logo = true,                -- snacks.dashboard 玄龙默认 header
+  offset = 8,                 -- 时辰与时辰点缀色共用的时区偏移（小时，默认 UTC+8）
   terminal_colors = true,     -- 写入 terminal_color_0..15
   dim_inactive = true,        -- 非活动窗口背景压暗
   active_border = false,      -- 可选：活动 pane 分隔线改点缀色（默认关，分隔线一律用主题色）
@@ -273,8 +304,7 @@ colors.get().bg           -- 当前变体的值（含 on_colors 的改动）
 colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 ```
 
-`colors.get()` 返回的就是主题实际在用的那张色板，所以能反映 `on_colors` 的改动。只读——
-高亮已经生成过了，直接改它会把主题弄成两半；要改色请用 `on_colors`。
+`colors.get()` 返回 loong 当前（或已配置）变体色板的只读副本，包含 `on_colors` 的改动与当前时辰点缀色；想判断 loong 配色本身是否处于激活状态，请用 `require("loong").active_palette()`（在 `"components"` 模式或切换其他配色后返回 `nil`）。要改色请用 `on_colors`。
 
 `loong.util` 还提供 `blend` / `lighten` / `darken` / `luminance`。
 
@@ -306,8 +336,9 @@ nvim --headless --clean --cmd "set rtp+=." \
 运行时调整，无需重启：
 
 ```
+:Loong mode theme|colorscheme|components 切换模式（整体 / 纯配色 / 纯组件）
 :Loong border meander|lattice|ice|gap|none  边框样式
-:Loong winborder rounded|...            浮窗边框
+:Loong winborder rounded|...|false     浮窗边框（false 表示不修改）
 :Loong frame_corner meander|square|round  pane 框四角
 :Loong variant default|blade|paper      切换变体
 :Loong accent shichen|cinnabar          点缀色来源（时辰 / 固定银朱）
@@ -320,8 +351,10 @@ nvim --headless --clean --cmd "set rtp+=." \
 :Loong italic_comments                  翻转斜体注释
 :Loong bold_keywords                    翻转关键字加粗
 :Loong seal                             翻转印章式 mode 段
+:Loong clock                            翻转状态栏中国时辰段
+:Loong logo                             翻转启动页盘龙 logo
 :Loong terminal_colors                  翻转 terminal 16 色
-:Loong reload                           重新加载主题
+:Loong reload                           重新加载当前模式
 :Loong info                             查看当前配置
 ```
 

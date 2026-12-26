@@ -84,4 +84,30 @@ function M.darken(hex, amount)
   return M.blend("#000000", hex, amount)
 end
 
+--- 纯组件模式下聚焦框与活动分隔线共用的高亮探测顺序：
+--- 优先边框/分隔线语义组（比正文安静），避免两处焦点提示取到不同色源。
+M.THEME_BORDER_GROUPS = { "FloatBorder", "WinSeparator", "CursorLineNr", "Title", "Normal" }
+
+--- 从当前 colorscheme 依次探测前景色（只取 fg/ctermfg，不带 bg，
+--- 避免浮窗背景色把 1 格细框染成色带）。
+---@param candidates? string[]
+---@return table spec 可直接传给 nvim_set_hl 的高亮定义
+function M.resolve_theme_fg(candidates)
+  local list = candidates or M.THEME_BORDER_GROUPS
+  for _, name in ipairs(list) do
+    local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+    if hl and (hl.fg ~= nil or hl.ctermfg ~= nil) then
+      local spec = {}
+      if hl.fg ~= nil then
+        spec.fg = hl.fg
+      end
+      if hl.ctermfg ~= nil then
+        spec.ctermfg = hl.ctermfg
+      end
+      return spec
+    end
+  end
+  return { link = list[1] or "FloatBorder" }
+end
+
 return M

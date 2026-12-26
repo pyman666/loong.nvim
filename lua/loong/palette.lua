@@ -18,7 +18,6 @@ local M = {
   -- 红色系（银朱 = 点睛，其余皆低饱和）
   border = "#5E272C", -- 暗胭脂：结构边框，安静
   border_dim = "#3E1E22", -- 更暗的缝边：非活动/留白
-  border_active = "#F43E06", -- 银朱：唯一点睛，活动焦点
   red = "#F0432A", -- 夕阳红：仅 Error 语义（对墨底 5.19:1，过自己的 4.5 门槛）
   red_bright = "#F43E06", -- 银朱：cursor / 活动边框
   red_deep = "#9D2933", -- 胭脂：少量装饰
@@ -35,6 +34,7 @@ local M = {
   green_bright = "#BCE672", -- 松花
   green_deep = "#207F4C", -- 薄荷绿
   cyan = "#12A182", -- 蓝绿
+  cyan_bright = "#5CE0C8", -- 碧玉（终端亮青，区别于松花）
   blue = "#4C8DAE", -- 群青
   blue_deep = "#177CB0", -- 靛青
   info = "#1685A9", -- 石青
@@ -54,8 +54,9 @@ local M = {
   diff_text = "#2A3A4A",
 }
 
--- 时辰点缀色：默认午时为银朱；`:Loong accent` 只覆盖它和 border_active（光标 / 活动框），
+-- 活动焦点与时辰点缀默认同源银朱；`:Loong accent` 只覆盖 accent / border_active（光标 / 活动框），
 -- logo、印章、错误红等语义色不动。
+M.border_active = M.red_bright
 M.accent = M.red_bright
 
 -- terminal_color_0..15
@@ -74,7 +75,7 @@ M.terminal = {
   M.amber, -- 11 亮黄（琥珀黄）
   M.blue, -- 12 亮蓝（群青）
   M.rose, -- 13 亮品红（檀）
-  M.green_bright, -- 14 亮青（松花）
+  M.cyan_bright, -- 14 亮青（碧玉）
   M.fg, -- 15 亮白（缟）
 }
 

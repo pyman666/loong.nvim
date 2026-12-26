@@ -1,6 +1,4 @@
 -- loong.nvim 边框：浮窗 winborder + split 盒线 + WinSeparator
-local base_palette = require("loong.palette")
-
 local M = {}
 
 -- 0.12 的盒线字符：带拐角，能画出 pane 网格
@@ -185,19 +183,27 @@ local function restore_all()
   end
 end
 
---- 切到别的配色时把 loong 改过的全局状态还回去：fillchars 盒线、活动边框
---- winhighlight、'winborder'。高亮组由新配色自己的 `hi clear` 负责。
-function M.restore()
-  current = { active_border = false }
-  pcall(vim.api.nvim_del_augroup_by_name, "LoongActiveBorder")
-  restore_all()
-  restore_fillchars()
-  if saved_winborder ~= nil then
+local function has_winborder()
+  return vim.fn.exists("+winborder") == 1
+end
+
+local function restore_winborder()
+  if saved_winborder ~= nil and has_winborder() then
     pcall(function()
       vim.o.winborder = saved_winborder
     end)
     saved_winborder = nil
   end
+end
+
+--- 切到别的配色或停用组件时把 loong 改过的全局状态还回去：fillchars 盒线、
+--- 活动边框 winhighlight、'winborder'。高亮组由新配色自己的 `hi clear` 负责。
+function M.restore()
+  current = { active_border = false }
+  pcall(vim.api.nvim_del_augroup_by_name, "LoongActiveBorder")
+  restore_all()
+  restore_fillchars()
+  restore_winborder()
 end
 
 local function update_active()
@@ -235,26 +241,53 @@ local function setup_autocmd()
   )
 end
 
---- 只更新活动 pane 分隔线高亮（时辰换色时用，不动 fillchars / autocmd）。
+--- 只更新活动 pane 分隔线高亮（时辰换色或第三方配色切换时用，不动 fillchars / autocmd）。
+--- palette ~= nil（theme 模式）：用 loong 点缀色；palette == nil（components 模式）：跟随当前 colorscheme。
 ---@param palette? table
 ---@param opts? table
 function M.set_active(palette, opts)
-  local p = palette or require("loong.palette")
   opts = opts or current or {}
-  -- gap 是实心条：分隔线观感全由字符本身承担（竖 █ / 横 ▄），
-  -- 背景必须跟其它风格一致，否则活动窗那一行会变成一条纯底色。
-  local bg = opts.transparent and "NONE" or p.bg
-  vim.api.nvim_set_hl(0, ACTIVE_GROUP, { fg = p.border_active, bg = bg })
+  if palette then
+    -- gap 是实心条：分隔线观感全由字符本身承担（竖 █ / 横 ▄），
+    -- 背景必须跟其它风格一致，否则活动窗那一行会变成一条纯底色。
+    local bg = opts.transparent and "NONE" or palette.bg
+    vim.api.nvim_set_hl(0, ACTIVE_GROUP, { fg = palette.border_active, bg = bg })
+    return
+  end
+  local spec = require("loong.util").resolve_theme_fg()
+  if not spec.link then
+    if opts.transparent then
+      spec.bg = "NONE"
+    else
+      local sep = vim.api.nvim_get_hl(0, { name = "WinSeparator", link = false })
+      if sep then
+        if sep.bg ~= nil then
+          spec.bg = sep.bg
+        end
+        if sep.ctermbg ~= nil then
+          spec.ctermbg = sep.ctermbg
+        end
+      end
+    end
+  end
+  vim.api.nvim_set_hl(0, ACTIVE_GROUP, spec)
 end
 
+---@param opts? table
+---@param palette? table nil = 纯组件模式，不覆写当前 colorscheme 的 WinSeparator
 function M.apply(opts, palette)
   opts = opts or {}
-  local p = palette or base_palette
   current = opts
-  if saved_winborder == nil then
-    saved_winborder = vim.o.winborder
+  if has_winborder() then
+    if opts.winborder == false then
+      restore_winborder()
+    else
+      if saved_winborder == nil then
+        saved_winborder = vim.o.winborder
+      end
+      vim.o.winborder = opts.winborder or "rounded"
+    end
   end
-  vim.o.winborder = opts.winborder or "rounded"
 
   local style = opts.border or "meander"
   if style == "none" then
@@ -269,15 +302,17 @@ function M.apply(opts, palette)
     apply_fillchars(LATTICE)
   end
 
-  -- 各风格的分隔线都只改字符，颜色统一用暗胭脂（gap 的粗细也由字符决定）
-  vim.api.nvim_set_hl(0, "WinSeparator", {
-    fg = p.border,
-    bg = opts.transparent and "NONE" or p.bg,
-  })
-  vim.api.nvim_set_hl(0, "VertSplit", { link = "WinSeparator" })
+  -- 仅 theme 模式（传入 palette）时设置 WinSeparator；纯组件模式保留用户当前 colorscheme 的分隔线色。
+  if palette then
+    vim.api.nvim_set_hl(0, "WinSeparator", {
+      fg = palette.border,
+      bg = opts.transparent and "NONE" or palette.bg,
+    })
+    vim.api.nvim_set_hl(0, "VertSplit", { link = "WinSeparator" })
+  end
 
-  -- 活动 pane 用更亮的点缀色
-  M.set_active(p, opts)
+  -- 活动 pane 分隔线高亮（theme 用点缀色，components 跟随当前配色）
+  M.set_active(palette, opts)
 
   setup_autocmd()
   -- 首次加载时立即应用一次

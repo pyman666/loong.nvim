@@ -17,12 +17,29 @@
 
 A Neovim colorscheme with a black background and classical Chinese reds. **Red is an accent, not the base**: body text is warm white (缟, gǎo), the accent (cinnabar 银朱 by default) lights only the cursor and the focused pane frame, structural borders recede quietly in muted rouge (暗胭脂), keywords use dark purple (绛紫), and cyan, blue and gold each carry their own semantics — plenty of breathing room, with the accent lighting up only where you focus.
 
+## Modes
+
+loong is split into two decoupled layers — the **colorscheme** (palette, highlights, terminal colors, variants) and the **UI components** (mode seal, Chinese hour, coiled-dragon logo, split borders, focused-pane frame) — selectable via `mode`:
+
+| Mode | What it enables |
+|---|---|
+| `"theme"` (default) | Colorscheme + UI components as a cohesive whole; components follow loong's palette and 时辰 accent |
+| `"colorscheme"` | Palette and highlights only — leaves `fillchars`, `winborder`, pane frame, lualine and dashboard untouched |
+| `"components"` | UI components only — keeps your current colorscheme (`tokyonight`, `catppuccin`, etc.) and adapts `pane_frame` / `active_border` / `clock` colors to it |
+
+```lua
+-- Pure colorscheme
+require("loong").setup({ mode = "colorscheme" })
+
+-- Components only on top of another colorscheme
+require("loong").setup({ mode = "components" })
+```
+
 ## Chinese-style elements
 
-Beyond the palette, loong ships several Chinese details by default, all zero-config:
-the coiled-dragon (玄龙) logo on the dashboard, the seal-style mode segment, the Chinese
-hour (时辰) in the statusline, the box-drawn separators between splits, and the frame
-around the focused pane.
+Beyond the palette, loong ships several Chinese details by default (in `"theme"` and `"components"` modes), each with its own toggle:
+the coiled-dragon (玄龙) logo (`logo`), the seal-style mode segment (`seal`), the Chinese
+hour (`clock`), the box-drawn separators (`border`), and the focused-pane frame (`pane_frame`).
 
 ### Coiled-dragon logo
 
@@ -33,6 +50,10 @@ and you haven't set a header yourself) — so with zero config the dragon shows:
 ```lua
 -- nothing to do; loong sets the dragon as the snacks dashboard header
 ```
+
+Set `logo = false` to disable it, or toggle at runtime with `:Loong logo` (loong
+recognises LazyVim's default block-character header by `█`; if your custom header
+also uses `█`, set `logo = false`).
 
 `require("loong.logo")` is there for manual use (custom dashboards, alpha, ...):
 
@@ -76,8 +97,11 @@ The far right of the statusline shows the current 时辰 — a two-hour traditio
 Chinese time block such as `申時`, always in China time (UTC+8) regardless of your
 system timezone. **On by default, zero config**: when loong loads it swaps
 LazyVim's default clock (icon + `HH:MM`) for the 时辰, or adds one when lualine has no time
-segment. If you set `sections.lualine_z` yourself, yours is respected (set it to
-something else or `{}` to drop the clock).
+segment. Set `clock = false` (or `:Loong clock`) to disable it; if you set
+`sections.lualine_z` yourself, yours is respected (functions returning a short
+prefix + `HH:MM` are treated as LazyVim's default clock — set `clock = false` to
+keep a custom `HH:MM` clock). In `"components"` mode the clock
+inherits your active lualine theme colors instead of forcing loong's accent.
 
 | 时辰 | Modern hours (UTC+8) | Accent | |
 |---|---|---|---|
@@ -103,7 +127,7 @@ opts = function(_, opts)
 end
 ```
 
-`offset` overrides the hour offset (default `8`). Plain string:
+`offset` overrides the UTC hour offset (default `8`) for both the statusline clock and the 时辰 accent (can be set globally in `setup({ offset = ... })` or per-component). Plain string:
 `require("loong.clock").shichen_str()`. A 时辰 only changes every two hours, so no
 extra timer is needed.
 
@@ -154,7 +178,9 @@ as `pane_frame = false`. The default flash never touches the layout and nothing 
 hidden. With the default `pane_frame_edges = "screen"` the frame is drawn at screen edges
 too, so it is always complete; `"shared"` draws only real window seams (more restrained,
 but the frame may be incomplete). In `"always"` mode the top edge reserves a `winbar` row,
-so the content scrolls down one line instead of being covered; the bottom edge has no free
+so the content scrolls down one line instead of being covered (if the window already
+has your own `winbar`, the top edge shifts down one row so your `winbar` stays visible);
+the bottom edge has no free
 row (Neovim has no winfooter and window heights must fill the screen), so it moves inside
 the pane's own last row. Floating windows do not count as panes: no frame with a single
 window or only floats.
@@ -200,14 +226,14 @@ lazy.nvim:
   priority = 1000,
   lazy = false,
   config = function()
-    require("loong").setup({}) -- 自动把配色应用成 loong，不用再 vim.cmd.colorscheme
+    require("loong").setup({}) -- applies loong automatically; no vim.cmd.colorscheme needed
   end,
 }
 ```
 
-`setup()` applies the colorscheme itself, so no `vim.cmd.colorscheme("loong")` is
-needed. To load a specific variant, pass it to `setup` or use
-`:colorscheme loong-blade` / `loong-paper`.
+`setup()` applies the colorscheme itself in `"theme"` and `"colorscheme"` modes (in
+`"components"` mode it leaves your active colorscheme untouched). To load a specific
+variant, pass it to `setup` or use `:colorscheme loong-blade` / `loong-paper`.
 
 LazyVim: drop the spec above into `lua/plugins/` and point
 `opts = { colorscheme = "loong" }` in `lua/config/lazy.lua` at it.
@@ -216,9 +242,10 @@ LazyVim: drop the spec above into `lua/plugins/` and point
 
 ```lua
 require("loong").setup({
+  mode = "theme",             -- "theme" (default) | "colorscheme" | "components"
   transparent = false,        -- true: Normal bg = NONE
   border = "meander",         -- "meander" | "lattice" | "ice" | "gap" | "none"
-  winborder = "rounded",      -- float border: none/single/double/rounded/solid/shadow
+  winborder = "rounded",      -- float border: none/single/double/rounded/solid/shadow, or false to leave untouched
   italic_comments = true,
   bold_keywords = false,
   styles = {                  -- per-group styling (overrides the two flags above)
@@ -228,6 +255,9 @@ require("loong").setup({
     variables = {},
   },
   seal = true,                -- seal-style mode segment; false = classic NORMAL/INSERT
+  clock = true,               -- Chinese hour (时辰) in lualine_z
+  logo = true,                -- coiled-dragon default header for snacks.dashboard
+  offset = 8,                 -- UTC hour offset shared by clock and shichen accent
   terminal_colors = true,     -- populate terminal_color_0..15
   dim_inactive = true,        -- dim inactive window backgrounds
   active_border = false,      -- opt-in: tint the focused pane's separators with the accent
@@ -291,8 +321,7 @@ colors.get().bg           -- active variant's value (includes on_colors edits)
 colors.util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
 ```
 
-`colors.get()` returns the palette the theme is actually using, so it reflects `on_colors` changes. Read it;
-don't mutate it (highlights are already generated) — use `on_colors` to change colours.
+`colors.get()` returns a read-only copy of loong's active (or configured) palette, including `on_colors` edits and the current 时辰 accent. Use `require("loong").active_palette()` to check whether loong's colorscheme is currently active (`nil` in `"components"` mode or under another colorscheme). To customize colours, use `on_colors`.
 
 `loong.util` also provides `blend`, `lighten`, `darken`, `luminance`.
 
@@ -325,8 +354,9 @@ nvim --headless --clean --cmd "set rtp+=." \
 Runtime tweaks, no restart needed:
 
 ```
+:Loong mode theme|colorscheme|components switch mode (full theme / colorscheme only / components only)
 :Loong border meander|lattice|ice|gap|none  border style
-:Loong winborder rounded|...            float border
+:Loong winborder rounded|...|false     float border (false leaves untouched)
 :Loong frame_corner meander|square|round  focused-pane frame corners
 :Loong variant default|blade|paper      switch variant
 :Loong accent shichen|cinnabar          accent source (Chinese hour / fixed cinnabar)
@@ -339,8 +369,10 @@ Runtime tweaks, no restart needed:
 :Loong italic_comments                  toggle italic comments
 :Loong bold_keywords                    toggle bold keywords
 :Loong seal                             toggle the seal-style mode segment
+:Loong clock                            toggle the Chinese hour segment
+:Loong logo                             toggle the coiled-dragon dashboard header
 :Loong terminal_colors                  toggle terminal 16 colors
-:Loong reload                           reload the colorscheme
+:Loong reload                           reload current mode
 :Loong info                             show current configuration
 ```
 

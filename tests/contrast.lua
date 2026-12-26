@@ -10,6 +10,7 @@ for _, name in ipairs({ "default", "blade", "paper" }) do
   t.contrast(p.fg, p.bg, 12, tag .. "Normal")
   for _, item in ipairs({
     { "Comment", p.muted },
+    { "LineNr", p.muted },
     { "Keyword", p.purple },
     { "String", p.green },
     { "Type", p.blue },
@@ -17,8 +18,20 @@ for _, name in ipairs({ "default", "blade", "paper" }) do
     { "Warning", p.amber },
     { "Info", p.info },
     { "Hint", p.cyan },
+    { "BrightCyan", p.cyan_bright },
   }) do
     t.contrast(item[2], p.bg, 4.5, tag .. item[1])
+  end
+  -- terminal ANSI 16 色必须两两不同（特别是 6/10/14 不得撞色）
+  t.eq(#p.terminal, 16, tag .. "terminal 16 色数量")
+  local seen = {}
+  for idx, hex in ipairs(p.terminal) do
+    local key = tostring(hex):upper()
+    t.ok(
+      seen[key] == nil,
+      ("%s terminal[%d] 与 terminal[%s] 撞色 (%s)"):format(tag, idx - 1, tostring(seen[key]), key)
+    )
+    seen[key] = idx - 1
   end
 end
 

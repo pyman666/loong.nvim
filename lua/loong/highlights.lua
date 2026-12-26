@@ -18,14 +18,15 @@ function M.apply(opts, palette)
   local p = palette or base_palette
 
   local bg = opts.transparent and "NONE" or p.bg
-  local nc_bg = opts.dim_inactive and p.gutter or bg
+  -- transparent 模式下非活动窗也保持透明，避免分屏出现一半透明一半实底。
+  local nc_bg = (not opts.transparent and opts.dim_inactive) and p.gutter or bg
 
   -- styles{} 优先级高于旧的 italic_comments / bold_keywords；
   -- 旧键保留兼容，只有新表里显式给了同名字段才覆盖。
-  local styles = opts.styles or {}
+  local styles = type(opts.styles) == "table" and opts.styles or {}
   local function style(group, name, default)
     local s = styles[group]
-    if s and s[name] ~= nil then
+    if type(s) == "table" and type(s[name]) == "boolean" then
       return s[name]
     end
     return default
@@ -69,15 +70,15 @@ function M.apply(opts, palette)
     CursorColumn = { bg = p.bg_alt },
     ColorColumn = { bg = p.bg_alt },
     CursorLineNr = { fg = p.gold, bold = true },
-    LineNr = { fg = p.muted2 },
+    LineNr = { fg = p.muted },
     LineNrAbove = { link = "LineNr" },
     LineNrBelow = { link = "LineNr" },
     SignColumn = { bg = bg },
     FoldColumn = { fg = p.muted, bg = bg },
     Folded = { fg = p.muted, bg = p.surface },
 
-    VertSplit = { fg = p.border, bg = p.bg },
-    WinSeparator = { fg = p.border, bg = p.bg },
+    VertSplit = { fg = p.border, bg = bg },
+    WinSeparator = { fg = p.border, bg = bg },
 
     StatusLine = { fg = p.fg, bg = p.surface },
     StatusLineNC = { fg = p.muted, bg = p.bg_alt },
@@ -127,8 +128,8 @@ function M.apply(opts, palette)
     Question = { fg = p.gold },
     MoreMsg = { fg = p.gold },
     ModeMsg = { fg = p.gold_soft, bold = true },
-    MsgArea = { fg = p.fg, bg = p.bg },
-    MsgSeparator = { fg = p.border, bg = p.bg },
+    MsgArea = { fg = p.fg, bg = bg },
+    MsgSeparator = { fg = p.border, bg = bg },
     ErrorMsg = { fg = p.red, bold = true },
     WarningMsg = { fg = p.amber },
     WildMenu = { fg = p.gold, bg = p.surface2 },
@@ -247,6 +248,7 @@ function M.apply(opts, palette)
   local links = {
     -- comment / errors
     ["@comment"] = "Comment",
+    ["@comment.documentation"] = "SpecialComment",
     ["@comment.error"] = "DiagnosticError",
     ["@comment.warning"] = "DiagnosticWarn",
     ["@comment.todo"] = "Todo",
@@ -287,6 +289,7 @@ function M.apply(opts, palette)
     ["@string.escape"] = "SpecialChar",
     ["@string.special"] = "SpecialChar",
     ["@string.special.symbol"] = "Special",
+    ["@string.special.path"] = "Directory",
     ["@string.special.url"] = "Underlined",
     ["@character"] = "Character",
     ["@character.special"] = "SpecialChar",
@@ -409,8 +412,8 @@ function M.apply(opts, palette)
     SnacksDashboardSel = { fg = p.gold, bg = p.dousha },
     SnacksDim = { fg = p.muted2 },
 
-    -- snacks picker 的窗口壳
-    SnacksPicker = { fg = p.fg, bg = p.bg },
+    -- snacks picker 的窗口壳（主画布随 transparent，弹层保持 surface）
+    SnacksPicker = { fg = p.fg, bg = bg },
     SnacksPickerBox = { fg = p.fg, bg = p.surface },
     SnacksPickerBorder = { fg = p.border, bg = p.surface },
     SnacksPickerTitle = { fg = p.gold, bg = p.surface, bold = true },
@@ -444,7 +447,7 @@ function M.apply(opts, palette)
     WhichKeyTitle = { fg = p.gold, bg = p.surface, bold = true },
 
     -- lazy.nvim
-    LazyNormal = { fg = p.fg, bg = p.bg },
+    LazyNormal = { fg = p.fg, bg = bg },
     LazyButton = { fg = p.fg, bg = p.surface },
     LazyButtonActive = { fg = p.gold, bg = p.surface2, bold = true },
     LazyH1 = { fg = p.gold_soft, bg = p.surface2, bold = true },
@@ -512,8 +515,8 @@ function M.apply(opts, palette)
     GitSignsDeleteLn = { bg = p.diff_delete },
 
     -- trouble
-    TroubleNormal = { fg = p.fg, bg = p.bg },
-    TroubleNormalNC = { fg = p.fg, bg = p.bg_alt },
+    TroubleNormal = { fg = p.fg, bg = bg },
+    TroubleNormalNC = { fg = p.fg, bg = nc_bg },
     TroubleText = { fg = p.fg },
     TroubleCount = { fg = p.gold, bg = p.dousha },
     TroubleIndent = { fg = p.muted2 },
@@ -620,11 +623,11 @@ function M.apply(opts, palette)
     BlinkCmpKindValue = { fg = p.amber },
     BlinkCmpKindVariable = { fg = p.fg },
 
-    -- snacks explorer（文件树，复用 picker 的窗口壳）
-    SnacksExplorerNormal = { fg = p.fg, bg = p.bg },
-    SnacksExplorerWin = { fg = p.fg, bg = p.bg },
-    SnacksExplorerBorder = { fg = p.border, bg = p.bg },
-    SnacksExplorerTitle = { fg = p.gold, bg = p.bg, bold = true },
+    -- snacks explorer（文件树，主画布随 transparent）
+    SnacksExplorerNormal = { fg = p.fg, bg = bg },
+    SnacksExplorerWin = { fg = p.fg, bg = bg },
+    SnacksExplorerBorder = { fg = p.border, bg = bg },
+    SnacksExplorerTitle = { fg = p.gold, bg = bg, bold = true },
     SnacksExplorerSlashes = { fg = p.muted2 },
     SnacksExplorerHidden = { fg = p.muted2 },
     SnacksExplorerIndent = { fg = p.muted2 },
@@ -643,18 +646,18 @@ function M.apply(opts, palette)
     SnacksExplorerDiagnosticWarn = { fg = p.amber },
 
     -- telescope / fzf-lua
-    TelescopeNormal = { fg = p.fg, bg = p.bg },
-    TelescopeBorder = { fg = p.border, bg = p.bg },
+    TelescopeNormal = { fg = p.fg, bg = bg },
+    TelescopeBorder = { fg = p.border, bg = bg },
     TelescopeTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
     TelescopePromptNormal = { fg = p.fg, bg = p.bg_alt },
     TelescopePromptBorder = { fg = p.border, bg = p.bg_alt },
     TelescopePromptPrefix = { fg = p.gold, bg = p.bg_alt },
     TelescopePromptTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
-    TelescopeResultsNormal = { fg = p.fg, bg = p.bg },
-    TelescopeResultsBorder = { fg = p.border, bg = p.bg },
+    TelescopeResultsNormal = { fg = p.fg, bg = bg },
+    TelescopeResultsBorder = { fg = p.border, bg = bg },
     TelescopeResultsTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
-    TelescopePreviewNormal = { fg = p.fg, bg = p.bg },
-    TelescopePreviewBorder = { fg = p.border, bg = p.bg },
+    TelescopePreviewNormal = { fg = p.fg, bg = bg },
+    TelescopePreviewBorder = { fg = p.border, bg = bg },
     TelescopePreviewTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
     TelescopeSelection = { fg = p.fg, bg = p.dousha, bold = true },
     TelescopeSelectionCaret = { fg = p.gold, bg = p.dousha },
@@ -662,8 +665,8 @@ function M.apply(opts, palette)
     TelescopeMultiSelection = { fg = p.gold },
     TelescopeMultiIcon = { fg = p.blue },
 
-    FzfLuaNormal = { fg = p.fg, bg = p.bg },
-    FzfLuaBorder = { fg = p.border, bg = p.bg },
+    FzfLuaNormal = { fg = p.fg, bg = bg },
+    FzfLuaBorder = { fg = p.border, bg = bg },
     FzfLuaTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
     FzfLuaCursor = { fg = p.gold, bold = true },
     FzfLuaCursorLine = { bg = p.dousha },
@@ -681,9 +684,9 @@ function M.apply(opts, palette)
     FzfLuaScrollBorderFull = { fg = p.gold },
 
     -- neo-tree / nvim-tree
-    NeoTreeNormal = { fg = p.fg, bg = p.bg },
-    NeoTreeNormalNC = { fg = p.muted, bg = p.gutter },
-    NeoTreeFloatBorder = { fg = p.border, bg = p.bg },
+    NeoTreeNormal = { fg = p.fg, bg = bg },
+    NeoTreeNormalNC = { fg = p.muted, bg = nc_bg },
+    NeoTreeFloatBorder = { fg = p.border, bg = bg },
     NeoTreeFloatTitle = { fg = p.gold, bg = p.bg_alt, bold = true },
     NeoTreeDirectoryName = { fg = p.blue, bold = true },
     NeoTreeDirectoryIcon = { fg = p.gold },
@@ -702,8 +705,8 @@ function M.apply(opts, palette)
     NeoTreeInfo = { fg = p.info },
     NeoTreeCursorLine = { bg = p.dousha },
 
-    NvimTreeNormal = { fg = p.fg, bg = p.bg },
-    NvimTreeNormalNC = { fg = p.muted, bg = p.gutter },
+    NvimTreeNormal = { fg = p.fg, bg = bg },
+    NvimTreeNormalNC = { fg = p.muted, bg = nc_bg },
     NvimTreeRootFolder = { fg = p.gold, bold = true },
     NvimTreeFolderName = { fg = p.blue },
     NvimTreeFolderIcon = { fg = p.gold },

@@ -30,6 +30,7 @@ M.definitions = {
       green = "#8FB072",
       green_bright = "#D2F585",
       cyan = "#19C29D",
+      cyan_bright = "#6FF2DA",
       blue = "#5FA6CC",
       info = "#1F9BC6",
       rose = "#C98375",
@@ -47,7 +48,7 @@ M.definitions = {
       bg = "#F3EBDD", -- 宣纸
       bg_alt = "#E9DFCC", -- 素笺
       surface = "#E9DFCC", -- 素笺（浮窗/菜单）
-      surface2 = "#DFD3BC", -- 素笺（亮一档）
+      surface2 = "#DFD3BC", -- 素笺（深一档）
       gutter = "#E5D9C4", -- 缝
       selection = "#D8CCB6", -- 选中
       dousha = "#CFC0A8", -- 深一档选中
@@ -69,6 +70,7 @@ M.definitions = {
       green_bright = "#2E6B3B", -- 松花
       green_deep = "#1E6B45",
       cyan = "#13705E",
+      cyan_bright = "#0F6B7A", -- 深碧青（宣纸上 ≥ 4.5:1，区别于 cyan）
       blue = "#2B5D80", -- 群青
       blue_deep = "#205A78", -- 靛青
       info = "#1F6680", -- 石青
@@ -143,21 +145,14 @@ function M.apply_accent(palette, mode, index, base_border)
   return palette
 end
 
---- 计算某个变体最终的 palette + config
----@param name? string
----@return table palette
----@return table opts
-function M.resolve(name)
-  local def = M.definitions[name or "default"]
-  if not def then
-    error(("loong: 未知变体 %q"):format(tostring(name)))
-  end
-  local palette = vim.tbl_deep_extend("force", vim.deepcopy(base), def.palette or {})
-  local opts = vim.deepcopy(def.opts or {})
-  -- terminal 数组在 base 里是按默认值快照的，覆盖后需重建。
+--- 根据色板与深浅背景构造 terminal_color_0..15（供 resolve 与 on_colors 后重建共用）。
+---@param palette table
+---@param background? string "light" | "dark"
+---@return string[]
+function M.build_terminal(palette, background)
   -- 浅色变体（paper）里 ANSI 0 号「黑」必须换成正文的深墨，否则 terminal 里黑字看不见。
-  if opts.background == "light" then
-    palette.terminal = {
+  if background == "light" then
+    return {
       palette.fg, -- 0 黑（深墨）
       palette.red, -- 1 红
       palette.green, -- 2 绿
@@ -172,41 +167,57 @@ function M.resolve(name)
       palette.amber, -- 11 亮黄
       palette.blue, -- 12 亮蓝
       palette.rose, -- 13 亮品红
-      palette.cyan, -- 14 亮青
+      palette.cyan_bright, -- 14 亮青
       palette.bg, -- 15 亮白（宣纸）
     }
-  else
-    palette.terminal = {
-      palette.bg, -- 0 黑
-      palette.red, -- 1 红
-      palette.green, -- 2 绿
-      palette.ochre, -- 3 黄
-      palette.blue_deep, -- 4 蓝
-      palette.purple, -- 5 品红
-      palette.cyan, -- 6 青
-      palette.fg_cool, -- 7 白
-      palette.muted, -- 8 亮黑
-      palette.red_bright, -- 9 亮红
-      palette.green_bright, -- 10 亮绿
-      palette.amber, -- 11 亮黄
-      palette.blue, -- 12 亮蓝
-      palette.rose, -- 13 亮品红
-      palette.green_bright, -- 14 亮青
-      palette.fg, -- 15 亮白
-    }
   end
+  return {
+    palette.bg, -- 0 黑
+    palette.red, -- 1 红
+    palette.green, -- 2 绿
+    palette.ochre, -- 3 黄
+    palette.blue_deep, -- 4 蓝
+    palette.purple, -- 5 品红
+    palette.cyan, -- 6 青
+    palette.fg_cool, -- 7 白
+    palette.muted, -- 8 亮黑
+    palette.red_bright, -- 9 亮红
+    palette.green_bright, -- 10 亮绿
+    palette.amber, -- 11 亮黄
+    palette.blue, -- 12 亮蓝
+    palette.rose, -- 13 亮品红
+    palette.cyan_bright, -- 14 亮青
+    palette.fg, -- 15 亮白
+  }
+end
+
+--- 计算某个变体最终的 palette + config
+---@param name? string
+---@return table palette
+---@return table opts
+function M.resolve(name)
+  local def = M.definitions[name or "default"]
+  if not def then
+    error(("loong: 未知变体 %q"):format(tostring(name)))
+  end
+  local palette = vim.tbl_deep_extend("force", vim.deepcopy(base), def.palette or {})
+  local opts = vim.deepcopy(def.opts or {})
+  palette.terminal = M.build_terminal(palette, opts.background)
   -- 时辰点缀（accent / border_active）不在这里叠加：它要等 on_colors 之后再算，
   -- 由 `require("loong").load()` 调 `M.apply_accent()` 应用，terminal 的亮红不受影响。
   return palette, opts
 end
 
---- 加载某个变体。只切换 variant，不重置用户 config。
+--- 加载某个变体。切换 variant 并显式按目标变体渲染（即使深浅背景与当前不同）。
 ---@param name? string 变体名，nil = 默认
 function M.load(name)
   name = name or "default"
+  if not M.definitions[name] then
+    error(("loong: 未知变体 %q"):format(tostring(name)))
+  end
   local cfg = require("loong.config")
   cfg.set("variant", name)
-  require("loong").load()
+  require("loong").load({ variant = name })
 end
 
 return M

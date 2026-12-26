@@ -61,11 +61,12 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
 ==============================================================================
 4. 配置                                                *loong-config*
 
-`require("loong").setup({ ... })` 会保存配置并自动应用配色。 >lua
+`require("loong").setup({ ... })` 会保存配置并按 `mode` 应用。 >lua
     require("loong").setup({
+      mode = "theme",          -- "theme" | "colorscheme" | "components"
       transparent = false,     -- true: Normal 背景设为 NONE
       border = "meander",      -- 见 |loong-border|
-      winborder = "rounded",   -- none/single/double/rounded/solid/shadow
+      winborder = "rounded",   -- 浮窗边框样式，或 false 不修改
       italic_comments = true,  -- 注释斜体
       bold_keywords = false,   -- 关键字加粗
       styles = {               -- 分组样式表，优先于上面两个旧开关
@@ -75,6 +76,9 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
         variables = {},
       },
       seal = true,             -- 印章式 mode 段；false 回经典 NORMAL 文字
+      clock = true,            -- lualine 右侧中国时辰段
+      logo = true,             -- snacks.dashboard 盘龙默认 header
+      offset = 8,              -- 时辰与时辰点缀共用的时区偏移（默认 UTC+8）
       terminal_colors = true,  -- 写入 terminal_color_0..15
       dim_inactive = true,     -- 非活动窗口背景压暗
       active_border = false,   -- 活动 pane 分隔线改点缀色（默认关）
@@ -90,10 +94,20 @@ LazyVim：把上面的 spec 放进 lua/plugins/，并在 lua/config/lazy.lua 里
 <
 
 --------------------------------------------------------------------------
+                                                     *loong-config-mode*
+mode ~
+    控制配色层与组件层的组合方式，默认 "theme"：
+        "theme"        配色 + 组件完整整体，组件颜色跟随 loong 色板与时辰
+        "colorscheme"  纯配色，不触碰 fillchars / winborder / pane 框 /
+                       lualine 段 / dashboard logo
+        "components"   纯组件，保留用户当前的 colorscheme；pane_frame、
+                       active_border 与时辰自动跟随当前配色
+
                                               *loong-config-transparent*
 transparent ~
-    true 时 Normal / WinSeparator 背景设为 NONE，透出终端背景。适合搭配
-    半透明终端。
+    true 时主画布、非活动窗（NormalNC）、消息区（MsgArea/MsgSeparator）、
+    分隔线以及文件树/picker 主面板背景统一设为 NONE，透出终端背景；弹出浮窗
+    与补全菜单保持 surface 底色以保证可读性。适合搭配半透明终端。
 
                                               *loong-config-active_border*
 active_border ~
@@ -124,7 +138,8 @@ pane_frame ~
 
       · 顶边落到 tabline 行（或没有 tabline 时的屏幕最顶行）时，用
         window-local |'winbar'| 在 pane 自己顶上占一行，边框画在这一行上：
-        内容只是往下滚一行，不会被压住，tabline 也一个字不盖。
+        内容只是往下滚一行，不会被压住，tabline 也一个字不盖。若窗口已有
+        用户自定义的 winbar，顶边会自动下移一行避开，不覆盖用户 winbar。
       · 底边没有空行可用（会落到全局 statusline 或命令行行上）时收进 pane
         自己的最后一行：Neovim 没有 winfooter，窗口高度又必须铺满屏幕，这
         一行没有别处可放。statusline 和命令行一个字不盖，代价是压住那行
@@ -167,9 +182,9 @@ accent ~
         "shichen"   按当前时辰取色（中国时区 UTC+8）
         "cinnabar"  固定银朱（各变体自己的红）
     十二时辰配色：
-        子 玄青   丑 石青   寅 青     卯 竹青
-        辰 松花   巳 缃     午 银朱   未 琥珀
-        申 黄栌   酉 檀     戌 绛紫   亥 群青
+        子 深蓝（靛青）   丑 紫（绛紫）     寅 碧青（蓝绿）   卯 朱橙（朱红）
+        辰 柳绿（松花）   巳 湖蓝（石青）   午 银朱（默认）   未 明黄（缃）
+        申 竹青           酉 群青           戌 胭脂（檀）     亥 月色（金）
     只换 accent / border_active；结构边框、diagnostics、语法色、terminal 16 色
     不动。颜色在加载时取当前时辰，切回 Neovim / 空闲时自动检查，跨档才换（无
     定时器）；`:Loong reload` 也会重取。`:Loong accent` 可切换来源。
@@ -222,8 +237,9 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
 :Loong {sub} [{arg}]      运行时调整主题，均支持 <TAB> 补全。修改是运行时的，
                           想持久化请写进 |loong-config|。
 
+    :Loong mode {mode}         切换模式 theme | colorscheme | components
     :Loong border {style}      切换边框样式，见 |loong-border|
-    :Loong winborder {style}   切换浮窗边框
+    :Loong winborder {style}   切换浮窗边框（或 false 不修改）
     :Loong frame_corner {v}    pane 框四角 meander | square | round
     :Loong variant {name}      切换变体 default | blade | paper
     :Loong accent {source}     切换点缀色来源 shichen / cinnabar
@@ -236,8 +252,10 @@ loong（默认）之外有一个高对比变体 loong-blade：更黑的底、更
     :Loong italic_comments     翻转斜体注释
     :Loong bold_keywords       翻转关键字加粗
     :Loong seal                翻转印章式 mode 段
+    :Loong clock               翻转状态栏中国时辰段
+    :Loong logo                翻转启动页盘龙 logo
     :Loong terminal_colors     翻转 terminal 16 色
-    :Loong reload              重新加载主题
+    :Loong reload              重新加载当前模式
     :Loong info                查看当前配置
 
 ==============================================================================
@@ -314,14 +332,13 @@ sections.lualine_a 也是 "mode"，光看它分不出「默认」和「想关」
 公开色板 ~
     local colors = require("loong.colors")
     colors.red            -- 默认色板的值
-    colors.get().bg       -- 当前变体（实际在用的那张，含 on_colors 的改动）
-    require("loong").active_palette()  -- 同上；还没 load() 时为 nil
+    colors.get().bg       -- 当前或已配置变体色板副本（含 on_colors）
+    require("loong").active_palette() -- 仅配色激活时有值，纯组件模式为 nil
     local util = require("loong.util")
     util.contrast("#EDE6DA", "#0B0B0D")  -- 15.86
     util.blend / util.lighten / util.darken / util.luminance
 
-    注意：get() 返回的是主题自己那张色板，只读——直接改它会把高亮弄成两半
-    （高亮已经生成过了）。要改色请用 on_colors。
+    get() / default() / active_palette() 均返回独立副本，改色请用 on_colors。
 
 启动页 logo（盘龙） ~
     loong 加载时自动把它设为 snacks.dashboard 的 header（已装 snacks 且你没

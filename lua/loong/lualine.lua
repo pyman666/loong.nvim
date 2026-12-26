@@ -62,16 +62,28 @@ local SEAL = {
   t = "擇", -- terminal
 }
 
+-- 时辰组件是否使用 loong 点缀色：由上层组件协调器在 theme / components 切换时注入，
+-- 避免反向 require 上层模块。
+local use_loong_palette = false
+
 --- lualine 组件：中国时辰（如「申時」），UTC+8，与系统时区无关。
---- 背景随当前点缀色（accent / 时辰）变化，文字保持默认前景色；印章仍按模式变色。
+--- theme 模式下背景随当前点缀色（accent / 时辰）变化；components 模式下返回 nil，
+--- 跟随用户当前 lualine 主题的 lualine_z 配色。也可用 `opts.color = true|false` 显式覆盖。
 --- 用法 `lualine_z = { require("loong.lualine").clock() }`。
----@param opts? { offset?: integer, half?: boolean }
+---@param opts? { offset?: integer, half?: boolean, color?: boolean }
 ---@return table
 function M.clock(opts)
+  opts = opts or {}
   local fn = require("loong.clock").shichen(opts)
   return {
     fn,
     color = function()
+      if opts.color == false then
+        return nil
+      end
+      if opts.color ~= true and not use_loong_palette then
+        return nil
+      end
       local ok, colors = pcall(require, "loong.colors")
       if not ok then
         return nil
@@ -99,26 +111,13 @@ local function seal_of(mode)
   return SEAL[mode:sub(1, 1)] or mode
 end
 
--- 自己放的印章组件：闭包没法比地址（每次 setup 都是新函数），函数又是值类型、
--- 不能挂字段，所以用弱键表认领。`seal = false` 时靠它把印章换回 "mode"。
-local seal_fns = setmetatable({}, { __mode = "k" })
-
 --- lualine 组件：印章式 mode 段。用法 `lualine_a = { require("loong.lualine").mode_seal() }`。
 ---@return function
 function M.mode_seal()
-  local fn = function()
+  return function()
     local mode = vim.api.nvim_get_mode().mode
     return " " .. seal_of(mode) .. " "
   end
-  seal_fns[fn] = true
-  return fn
-end
-
---- 是不是 loong 自己放的印章组件。
----@param comp any
----@return boolean
-local function is_loong_seal(comp)
-  return type(comp) == "function" and seal_fns[comp] == true
 end
 
 --- 给 lualine 的 opts 打上默认印章（纯函数，不调用 setup）。
@@ -184,48 +183,106 @@ local function is_loong_clock(comp)
   return false
 end
 
+-- 仅记录由 apply_default 自动注入的印章函数（函数引用在 lualine.get_config() 的
+-- deepcopy 后仍保持同一身份）。时辰组件是表，deepcopy 后表身份会变，因此直接在
+-- 自动注入的时辰表上打 `__loong_auto_clock = true` 标记，与用户手写的 `M.clock()` 区分。
+local auto_seals = setmetatable({}, { __mode = "k" })
+
+-- 记录被 apply_default 自动替换/补加的 lualine_z 原始状态，用于精确还原。
+local saved_clock = nil
+
 -- 等 lualine 的补挂 autocmd：单独一个 augroup，apply 成功就整个注销。
--- 不注销的话 User LazyLoad 会常驻，之后每加载一个插件都白跑一次 apply()。
+-- generation 用于使已排进 vim.schedule 的旧 retry 在 teardown / 关闭后立即失效，
+-- 无需反向依赖上层协调模块。
 local WAIT_GROUP = "LoongLualineDefault"
 local waiting = false
+local generation = 0
+local pending_apply = nil
 
 local function unwait()
   waiting = false
+  pending_apply = nil
+  generation = generation + 1
   pcall(vim.api.nvim_del_augroup_by_name, WAIT_GROUP)
 end
 
---- loong 还是当前配色吗。retry 是 vim.schedule 的：从排队到真正执行之间
---- 可能已经切走了，那时就不能再往 lualine 里补印章 / 时辰。
-local function loong_active()
-  local name = tostring(vim.g.colors_name or "")
-  return name == "loong" or name:match("^loong%-") ~= nil
+--- 还原仅由 apply_default 自动注入的时辰段（绝不触碰用户手动配置的 clock()）。
+--- 按 `__loong_auto_clock` 标记识别而非表地址，兼容真实 lualine.get_config() 返回 deepcopy。
+---@param cfg table lualine config
+---@return boolean changed
+local function restore_auto_clock(cfg)
+  local z = cfg.sections and cfg.sections.lualine_z
+  if not (z and #z == 1 and type(z[1]) == "table" and z[1].__loong_auto_clock == true and saved_clock) then
+    return false
+  end
+  if saved_clock.replaced ~= nil then
+    z[1] = saved_clock.replaced
+  elseif saved_clock.added then
+    cfg.sections.lualine_z = nil
+  end
+  saved_clock = nil
+  return true
 end
 
----切走配色时撤掉等待 lualine 的 autocmd，避免 lualine 之后才加载时在别的主题下补印章/时辰。
+--- 在 lualine 已加载的情况下，还原由 apply_default 自动注入的印章与时辰（不触碰用户手动配置）。
+local function restore_loaded()
+  local lualine = package.loaded["lualine"]
+  if not lualine or type(lualine.get_config) ~= "function" then
+    return
+  end
+  local cfg = lualine.get_config()
+  if not cfg or not cfg.sections then
+    return
+  end
+  local changed = false
+  local a = cfg.sections.lualine_a
+  if a and #a == 1 and auto_seals[a[1]] then
+    auto_seals[a[1]] = nil
+    a[1] = "mode"
+    changed = true
+  end
+  if restore_auto_clock(cfg) then
+    changed = true
+  end
+  if changed and type(lualine.setup) == "function" then
+    pcall(lualine.setup, cfg)
+  end
+end
+
+--- 切走配色或停用组件时撤掉等待 lualine 的 autocmd，并还原由 apply_default 注入的段。
 function M.teardown()
+  use_loong_palette = false
   unwait()
+  restore_loaded()
 end
 
----apply() 返回 true = lualine 已就绪（之后不必再试）；false = 还没加载，等事件再来。
+--- apply() 返回 true = lualine 已就绪（之后不必再试）；false = 还没加载，等事件再来。
 ---@param apply fun(): boolean
 local function retry_until_ready(apply)
   if apply() then
     unwait()
     return
   end
-  -- lualine 还没加载：等 VeryLazy / VimEnter 之后再补一次。
+  -- lualine 还没加载：更新最新的 apply 闭包，等 VeryLazy / VimEnter / LazyLoad 再试。
+  pending_apply = apply
   if waiting then
     return
   end
   waiting = true
+  local token = generation
   local group = vim.api.nvim_create_augroup(WAIT_GROUP, { clear = true })
   local function retry()
     vim.schedule(function()
-      if not loong_active() then
+      if not waiting or token ~= generation then
+        return
+      end
+      local c = require("loong.config").get()
+      if c.seal == false and c.clock == false then
         unwait()
         return
       end
-      if apply() then
+      local fn = pending_apply
+      if fn and fn() then
         unwait()
       end
     end)
@@ -251,51 +308,118 @@ local function retry_until_ready(apply)
 end
 
 --- 把印章（mode 段）和中国时辰（右侧时间）设为默认（loong 零配置开启）。
---- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章（想关掉用 `seal = false`，
---- 不是把 lualine_a 写成 "mode"——LazyVim 默认就是 "mode"，分不出来）；lualine_z 为空
---- 则补一个时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换。用户自己配过的段不动
---- （想去掉时辰，把 `sections.lualine_z` 设成别的或 `{}`）。lualine 若还没加载
---- （如 LazyVim 的 VeryLazy 事件），等它加载后再补。在 `require("loong").load()` 里自动调用。
-function M.apply_default()
-  local function apply()
+--- 只改「用户没显式配」的段：mode 段还是 "mode" 才换印章（想关掉用 `seal = false`）；
+--- lualine_z 为空则补一个时辰、还是 LazyVim 的默认时钟（图标 + `HH:MM`）才替换（想关掉用
+--- `clock = false`）。用户自己配过的段（含手动写入的 `require("loong.lualine").clock()` 与
+--- `mode_seal()`）绝不覆盖或清空。
+---@param opts? table
+---@param with_loong_palette? boolean true/nil = 使用 loong 色板并在 hi clear 后重建高亮；false = 纯组件模式
+function M.apply_default(opts, with_loong_palette)
+  local prev_palette = use_loong_palette
+  local palette_mode = with_loong_palette ~= false
+  use_loong_palette = palette_mode
+  local must_setup = palette_mode or (prev_palette ~= palette_mode)
+
+  local function read_flags(use_live)
+    local live = require("loong.config").get()
+    if use_live or type(opts) ~= "table" then
+      return live.seal ~= false, live.clock ~= false
+    end
+    local seal = opts.seal ~= nil and opts.seal or live.seal
+    local clock = opts.clock ~= nil and opts.clock or live.clock
+    return seal ~= false, clock ~= false
+  end
+
+  local function apply(use_live)
     local ok, lualine = pcall(require, "lualine")
     if not ok then
       return false
     end
+    local want_seal, want_clock = read_flags(use_live)
     local cfg = lualine.get_config()
     cfg.sections = cfg.sections or {}
+    local changed = false
 
-    -- 印章：默认 mode 段；seal = false 时把之前放进去的印章换回 "mode"，
-    -- 这样 `:Loong seal` 能立刻看到效果，而不是要重启 lualine。
+    -- 印章：默认 mode 段；seal = false 时只把 apply_default 自动放进去的印章换回 "mode"，
+    -- 绝不触碰用户手动配置的 mode_seal()。
     local a = cfg.sections.lualine_a
-    if require("loong.config").get().seal ~= false then
+    if want_seal then
       if a == nil or (#a == 1 and a[1] == "mode") then
-        cfg.sections.lualine_a = { M.mode_seal() }
+        local fn = M.mode_seal()
+        auto_seals[fn] = true
+        cfg.sections.lualine_a = { fn }
+        changed = true
       end
-    elseif a and #a == 1 and is_loong_seal(a[1]) then
+    elseif a and #a == 1 and auto_seals[a[1]] then
+      auto_seals[a[1]] = nil
       a[1] = "mode"
+      changed = true
     end
 
-    -- 时辰：替换 LazyVim 默认时间；升级旧版 loong 时辰组件；没有 z 段就补一个
+    -- 时辰：clock = true 时替换 LazyVim 默认时间 / 升级旧版 / 补空 z 段；
+    -- clock = false 时只还原 apply_default 自己放进去的时辰，绝不动用户手写配置。
     local z = cfg.sections.lualine_z
-    if z == nil then
-      cfg.sections.lualine_z = { M.clock() }
-    elseif #z == 1 and (is_lazyvim_clock(z[1]) or is_loong_clock(z[1])) then
-      z[1] = M.clock()
+    if want_clock then
+      if z == nil then
+        local comp = M.clock()
+        comp.__loong_auto_clock = true
+        saved_clock = { added = true }
+        cfg.sections.lualine_z = { comp }
+        changed = true
+      elseif #z == 1 and is_lazyvim_clock(z[1]) then
+        local comp = M.clock()
+        comp.__loong_auto_clock = true
+        saved_clock = { replaced = z[1] }
+        z[1] = comp
+        changed = true
+      elseif #z == 1 and is_loong_clock(z[1]) then
+        local comp = M.clock()
+        comp.__loong_auto_clock = true
+        if not saved_clock then
+          saved_clock = { added = true }
+        end
+        z[1] = comp
+        changed = true
+      end
+    elseif restore_auto_clock(cfg) then
+      changed = true
     end
 
-    -- 无条件 setup：load() 开头有 `hi clear`，会把 lualine 自己生成的 lualine_a_normal
-    -- 等组一起清掉；lualine 只在 ColorScheme 事件里重建它们，而 `:Loong` 的各种开关
-    -- 走的是 load()（不触发 ColorScheme）。不重建的话状态栏整片失去颜色（印章 / 时辰
-    -- 那一块变成黑底黑字）。setup 幂等，且 lualine 会先清自己的 augroup，不会叠加。
-    local ok, err = pcall(lualine.setup, cfg)
-    if not ok then
-      vim.notify("loong: lualine.setup failed: " .. tostring(err), vim.log.levels.ERROR)
-      return false
+    -- theme 模式下 load() 开头的 `hi clear` 会清掉 lualine_a_normal 等组，或刚切过
+    -- palette 模式需要刷新时辰颜色，必须 setup 一次；纯组件模式下仅在段变化时 setup。
+    if must_setup or changed then
+      -- 标准 lualine 通过 dofile 加载主题文件；这里一并清掉 require 缓存，
+      -- 兼容外部以 require("lualine.themes.loong*") 方式手动加载的场景。
+      if palette_mode then
+        package.loaded["lualine.themes.loong"] = nil
+        package.loaded["lualine.themes.loong-blade"] = nil
+        package.loaded["lualine.themes.loong-paper"] = nil
+      end
+      local setup_ok, err = pcall(lualine.setup, cfg)
+      if not setup_ok then
+        vim.notify("loong: lualine.setup failed: " .. tostring(err), vim.log.levels.ERROR)
+        return false
+      end
     end
     return true
   end
-  retry_until_ready(apply)
+
+  local init_seal, init_clock = read_flags(false)
+  if not init_seal and not init_clock then
+    unwait()
+    if package.loaded["lualine"] then
+      apply(false)
+    end
+    return
+  end
+  -- 立即尝试时尊重显式传入的 opts；延迟 retry 时实时读取当前 config，避免期间开关改动丢失。
+  if apply(false) then
+    unwait()
+    return
+  end
+  retry_until_ready(function()
+    return apply(true)
+  end)
 end
 
 return M
